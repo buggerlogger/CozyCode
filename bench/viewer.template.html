@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CozyCode • Token benchmark</title>
+<style>
+:root{--ink:#261c30;--soft:#665c6c;--rule:#ded7df;--bg:#faf7f4;--panel:#241a2d;--apricot:#ffac76;--violet:#bfadd9;--green:#126449;--red:#a53327;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.48 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main,footer{width:min(1096px,92vw);margin:auto}
+header,.brand,.row,.title,.tools,.tabset{display:flex;align-items:center;gap:12px}
+header,.row,.title{justify-content:space-between}
+header{padding:24px 0 20px;border-bottom:1px solid var(--rule)}
+.brand{font-weight:760;font-size:21px;letter-spacing:-.75px}
+.brand svg{width:42px;height:42px}
+header small,footer,summary,.intro{color:var(--soft)}
+small{font-size:14px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(32px,4vw,48px);font-weight:720;letter-spacing:-1.9px;line-height:1.15}
+h2{font-size:21px;letter-spacing:-.55px}
+.intro{margin:10px 0 24px;font-size:16px;max-width:800px}
+.title{align-items:end;gap:24px;flex-wrap:wrap;margin-top:32px}
+button,select{font:600 14px "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:40px}
+button:hover,select:hover{border-color:#94839d}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ab6416;outline-offset:3px}
+.tools{flex-wrap:wrap}
+.tools label{display:flex;gap:8px;align-items:center;color:var(--soft);font-size:14px}
+.tabset{border:1px solid var(--rule);background:#f0ebef;border-radius:12px;gap:2px;padding:3px}
+.tabset button{border-color:transparent;background:transparent;min-height:34px;padding:7px 14px}
+.tabset [aria-pressed=true]{background:var(--panel);color:white}
+#overview{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 24px}
+.card{background:var(--panel);color:#fff9f4;border-radius:20px;padding:25px 27px;min-width:0}
+.card p,.card small{color:#d7cddd}
+.card .summary{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:14px 0 22px}
+.delta{color:var(--apricot);font-size:clamp(30px,4vw,46px);line-height:1.1;font-weight:680;letter-spacing:-1.5px}
+.bar{height:11px;border-radius:5px;background:#44354e;margin-top:7px;overflow:hidden}
+.bar div{height:100%;border-radius:5px;background:var(--violet)}
+.bar .cozy{background:var(--apricot)}
+.card .row{margin-top:14px;gap:8px}
+.card .row strong{font-family:var(--mono);font-weight:500}
+.card .bottom{display:flex;justify-content:space-between;border-top:1px solid #4d3f56;padding-top:13px;margin-top:21px;gap:8px;flex-wrap:wrap}
+.table-head{margin:0 0 12px;flex-wrap:wrap}
+.table-head small{color:var(--soft)}
+.scroll{border:1px solid var(--rule);border-radius:14px;background:white;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:12px 14px;white-space:nowrap}
+th{text-transform:uppercase;font-size:11px;letter-spacing:.45px;color:var(--soft);background:#f2edf1}
+tr+tr td{border-top:1px solid #eee9ee}
+td:nth-child(2),td:nth-child(1),th:nth-child(2),th:nth-child(1){text-align:left}
+td:nth-child(2){font:13px var(--mono)}
+tbody tr:hover{background:#fff9ef}
+.good{color:var(--green);font-weight:600}
+.bad{color:var(--red);font-weight:650}
+details{padding:16px 0;border-bottom:1px solid var(--rule);font-size:15px}
+summary{cursor:pointer;font-weight:620;color:var(--ink)}
+details p{margin:10px 0 0;max-width:880px;color:var(--soft)}
+footer{font-size:13px;padding:22px 0 36px}
+@media(max-width:760px){#overview{grid-template-columns:1fr}.card{padding:21px}.title{gap:14px}.tools{gap:8px}.tools label{max-width:100%;flex:1}select{max-width:100%;min-width:0}.brand{font-size:19px}header small{text-align:right;max-width:170px}h1{letter-spacing:-1px}.tabset{width:100%}.tabset button{flex:1}}
+@media screen and (max-width:810px){
+  .scroll{border:0;background:transparent;overflow:visible}
+  table,tbody{display:block}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;padding:16px;border:1px solid var(--rule);border-radius:14px;background:white}
+  tbody tr+tr{margin-top:10px}
+  tbody tr td,tbody tr+tr td{text-align:left;padding:0;border:0;font-size:15px;white-space:normal;overflow-wrap:anywhere}
+  tbody td:nth-child(2){grid-row:1;grid-column:1/-1;font-size:14px;color:var(--soft)}
+  tbody td:nth-child(1){grid-area:2/1;font-weight:650}
+  tbody td:nth-child(3){grid-area:2/2;text-transform:capitalize}
+  tbody td:nth-child(6){grid-area:2/3;text-align:right;font-weight:700}
+  tbody td:nth-child(4){grid-area:3/1}
+  tbody td:nth-child(5){grid-area:3/2}
+  tbody td:nth-child(8){grid-area:3/3;text-align:right}
+  tbody td:nth-child(4)::before,tbody td:nth-child(5)::before,tbody td:nth-child(8)::before{display:block;color:var(--soft);font-size:12px;font-weight:400}
+  tbody td:nth-child(4)::before{content:"OpenCode"}
+  tbody td:nth-child(5)::before{content:"CozyCode"}
+  tbody td:nth-child(8)::before{content:"Pass¹"}
+  tbody td:nth-child(7){grid-row:4;grid-column:1/-1;padding-top:7px;border-top:1px solid var(--rule);font-size:13px;color:var(--soft)}
+  tbody td:nth-child(7)::before{content:"Model calls¹   ";white-space:pre}
+}
+@media screen and (max-width:440px){.tools label{display:grid;grid-template-columns:48px minmax(0,1fr);flex:1 0 100%}}
+@media print{body{background:white}.card,.tabset{print-color-adjust:exact;-webkit-print-color-adjust:exact}.scroll{overflow:visible}td,th{padding:7px}td,td:nth-child(2){font-size:11px}#overview{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand"><!--ICON-->CozyCode</div><small id="meta"></small></header>
+<main>
+  <div class="title">
+    <h1>Token benchmark</h1>
+    <div class="tabset" role="group" aria-label="Token measure">
+      <button data-stat="total" aria-pressed="true">Total</button>
+      <button data-stat="input" aria-pressed="false">Input</button>
+      <button data-stat="output" aria-pressed="false">Output</button>
+    </div>
+  </div>
+  <p class="intro">Compare the same tasks on OpenCode 2.6.6 and CozyCode 0.1.0. Each panel uses its own scale. The catalog adds <span id="skills"></span> synthetic skills to test how much their descriptions cost in context.</p>
+  <div class="tools">
+    <label>Model <select id="model"><option value="">All models</option></select></label>
+    <label>Task <select id="task"><option value="">Both tasks</option><option value="lookup">Lookup</option><option value="edit">Edit and verify</option></select></label>
+  </div>
+  <section id="overview" aria-live="polite"></section>
+  <div class="row table-head"><h2>Matched runs</h2><small id="metric"></small></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="All results">
+    <table>
+      <thead><tr><th>Profile</th><th>Model</th><th>Task</th><th>OpenCode</th><th>CozyCode</th><th>Change</th><th>Calls¹</th><th>Pass¹</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <details open><summary>How to read the results</summary>
+    <p>¹ Calls and pass status list OpenCode first and CozyCode second. Calls count model requests. Change uses OpenCode as the baseline. Every completed run counts, including failures. A smaller request can still use more tokens overall if the model takes extra steps.</p>
+    <p id="progress"></p>
+  </details>
+  <details><summary>What counts as passing?</summary>
+    <p>Lookup requires the current release label, the correct file path and tool evidence, with no file changes. Edit requires reading the source and contract, making the precise requested change, reading it back and reporting the new path. Both builds use the same fixture and restricted tool permissions.</p>
+  </details>
+</main>
+<footer>Offline report · Provider usage includes cached input. Results vary with the model, task and profile. Token counts alone cannot predict speed or price.</footer>
+<noscript>This report requires JavaScript. A Markdown table is included in the repository.</noscript>
+<script id="samples" type="application/json"><!--DATA--></script>
+<script>
+const data = JSON.parse(document.querySelector("#samples").textContent)
+const $ = id => document.getElementById(id)
+const fmt = n => n.toLocaleString("en-US")
+const sum = (rows, fn) => rows.reduce((n, r) => n + fn(r), 0)
+let stat = "total"
+$("meta").textContent = data.date + "  ·  " + data.runs.length + " live runs"
+$("skills").textContent = data.personalSkills
+for (const id of data.models) $("model").add(new Option(id, id))
+const count = entries => sum(entries, r => sum(r.calls, c => c[stat]))
+const delta = (a,b) => a === 0 ? "—" : (b>a ? "+" : "") + ((b/a-1)*100).toFixed(1) + "%"
+const el = (tag, parent, text, cls = "") => {
+  const node = document.createElement(tag)
+  if (text !== null) node.textContent = text
+  if (cls) node.className = cls
+  return parent.appendChild(node)
+}
+function panel(suite, entries) {
+  const card = el("div", $("overview"), null, "card")
+  el("h2", card, suite === "clean" ? "Clean profile" : "Large personal catalog")
+  const stock = entries.filter(r => r.variant === "stock")
+  const cozy = entries.filter(r => r.variant === "cozy")
+  const a = count(stock), b = count(cozy)
+  const summary = el("div", card, null, "summary")
+  el("span", summary, delta(a,b), "delta")
+  const diff = a === b ? "same number of" : fmt(Math.abs(a-b)) + (b<a ? " fewer" : " more")
+  el("p", summary, diff + (stat === "total" ? " tokens" : " " + stat + " tokens"))
+  for (const [name, n] of [["OpenCode",a],["CozyCode",b]]) {
+    const row = el("div", card, null, "row")
+    el("span", row, name)
+    el("strong", row, fmt(n))
+    const bar = el("div", card, null, "bar")
+    const inside = el("div", bar, null, name === "CozyCode" ? "cozy" : "")
+    inside.style.width = 100 * n / Math.max(a, b, 1) + "%"
+  }
+  const bottom = el("div", card, null, "bottom")
+  for (const [name, runs] of [["OpenCode", stock],["CozyCode", cozy]]) {
+    el("small", bottom, name + "   " + runs.filter(r => r.pass).length + "/" + runs.length + " passed")
+  }
+}
+function render() {
+  const runs = data.runs.filter(r => (!$("model").value || $("model").value === r.model) && (!$("task").value || $("task").value === r.task))
+  $("overview").replaceChildren()
+  $("rows").replaceChildren()
+  $("metric").textContent = stat.charAt(0).toUpperCase() + stat.slice(1) + " tokens · " + runs.length / 2 + " pairs"
+  for (const s of ["clean","catalog"]) {
+    const suite = runs.filter(r => r.suite === s)
+    panel(s, suite)
+    for (const r of suite.filter(item => item.variant === "stock")) {
+      const other = suite.find(item => item.variant === "cozy" && item.task === r.task && item.model === r.model && item.repeat === r.repeat)
+      const a = count([r]), b = count([other])
+      const row = el("tr", $("rows"), null)
+      el("td", row, s === "clean" ? "Clean" : "Catalog")
+      el("td", row, r.model)
+      el("td", row, r.task + (data.repeats > 1 ? " #" + r.repeat : ""))
+      el("td", row, fmt(a))
+      el("td", row, fmt(b))
+      el("td", row, delta(a,b), a > b ? "good" : a < b ? "bad" : "")
+      el("td", row, r.calls.length + " / " + other.calls.length)
+      el("td", row, [r,other].map(x=>x.pass?"Yes":"No").join(" / "), r.pass && other.pass ? "good" : "bad")
+    }
+  }
+  const c = runs.filter(r=>r.variant==="cozy")
+  const early = id => runs.filter(r => r.variant === id && r.firstUpdateMs !== null && r.finalTextMs - r.firstUpdateMs >= 1000).length
+  $("progress").textContent = "CozyCode showed local progress before the final reply in " + c.filter(r=>r.noticesBeforeFinal>0).length +
+    " of " + c.length + " selected runs. The model itself wrote earlier text in " + c.filter(r=>r.modelTextBeforeFinal).length + ". The two counts can overlap. " +
+    "An update arrived at least a second before the final CLI text event in " + early("stock") + " OpenCode runs and " + early("cozy") + " CozyCode runs."
+}
+for (const button of document.querySelectorAll("[data-stat]")) button.onclick = () => {
+  stat = button.dataset.stat
+  for (const b of document.querySelectorAll("[data-stat]")) b.setAttribute("aria-pressed", String(b===button))
+  render()
+}
+$("task").onchange = $("model").onchange = render
+render()
+</script>
+</body>
+</html>

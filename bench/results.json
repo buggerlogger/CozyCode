@@ -1,0 +1,1009 @@
+{
+  "format": 1,
+  "date": "2026-12-23",
+  "repeats": 1,
+  "models": [
+    "deepseek-v4.1-flash-fast",
+    "minimax-m3.1-flash"
+  ],
+  "binaries": {
+    "stock": {
+      "version": "opencode v2.6.6",
+      "sha256": "0288c42bedd7c7694e382157f9cbb1b1ea98881b90247ba6c993eed02539cb9b"
+    },
+    "cozy": {
+      "version": "cozycode v2.6.6",
+      "sha256": "23fee12d56e2d5ad2c26e52c3ba0da396f7e56980913fb7ed1624c021d22b547"
+    }
+  },
+  "profileSHA256": "d39886d521fbf2fbe4c2c86c9c08c3703b787d1566f665d2a1f0ac15054c2fb6",
+  "maxSteps": 7,
+  "temperature": 0,
+  "maxTokens": 1024,
+  "effort": "low",
+  "personalSkills": 72,
+  "descriptionCharacters": 28434,
+  "usage": "Provider SSE usage, summed over all model requests. Cached input is included.",
+  "runs": [
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "lookup",
+      "suite": "clean",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 1725,
+          "output": 89,
+          "total": 1814,
+          "cached": null,
+          "reasoning": 6,
+          "bytes": 6645,
+          "ms": 2297
+        },
+        {
+          "input": 1946,
+          "output": 137,
+          "total": 2083,
+          "cached": 1664,
+          "reasoning": 9,
+          "bytes": 7520,
+          "ms": 1511
+        },
+        {
+          "input": 2213,
+          "output": 34,
+          "total": 2247,
+          "cached": 2048,
+          "reasoning": null,
+          "bytes": 8688,
+          "ms": 1475
+        }
+      ],
+      "wallMs": 9209,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "glob",
+        "grep",
+        "read",
+        "read",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": false,
+      "firstUpdateMs": null,
+      "finalTextMs": 8700
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "lookup",
+      "suite": "clean",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 1636,
+          "output": 59,
+          "total": 1695,
+          "cached": null,
+          "reasoning": 20,
+          "bytes": 6185,
+          "ms": 4055
+        },
+        {
+          "input": 1779,
+          "output": 140,
+          "total": 1919,
+          "cached": 1600,
+          "reasoning": 21,
+          "bytes": 6786,
+          "ms": 2253
+        },
+        {
+          "input": 2065,
+          "output": 58,
+          "total": 2123,
+          "cached": 1728,
+          "reasoning": 11,
+          "bytes": 8022,
+          "ms": 1245
+        },
+        {
+          "input": 2159,
+          "output": 24,
+          "total": 2183,
+          "cached": 2048,
+          "reasoning": null,
+          "bytes": 8480,
+          "ms": 1443
+        }
+      ],
+      "wallMs": 13017,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "grep",
+        "read",
+        "read",
+        "glob",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 3,
+      "modelTextBeforeFinal": false,
+      "firstUpdateMs": 6944,
+      "finalTextMs": 12176
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "edit",
+      "suite": "clean",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 1913,
+          "output": 79,
+          "total": 1992,
+          "cached": null,
+          "reasoning": null,
+          "bytes": 7388,
+          "ms": 1597
+        },
+        {
+          "input": 2091,
+          "output": 134,
+          "total": 2225,
+          "cached": 1856,
+          "reasoning": 13,
+          "bytes": 8171,
+          "ms": 1543
+        },
+        {
+          "input": 2244,
+          "output": 41,
+          "total": 2285,
+          "cached": 2048,
+          "reasoning": null,
+          "bytes": 8784,
+          "ms": 1503
+        },
+        {
+          "input": 2332,
+          "output": 63,
+          "total": 2395,
+          "cached": 2240,
+          "reasoning": null,
+          "bytes": 9187,
+          "ms": 1646
+        }
+      ],
+      "wallMs": 9515,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 3,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 4018,
+      "finalTextMs": 9070
+    },
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "edit",
+      "suite": "clean",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 2188,
+          "output": 72,
+          "total": 2260,
+          "cached": null,
+          "reasoning": null,
+          "bytes": 8672,
+          "ms": 28023
+        },
+        {
+          "input": 2359,
+          "output": 140,
+          "total": 2499,
+          "cached": 2176,
+          "reasoning": 48,
+          "bytes": 9424,
+          "ms": 2152
+        },
+        {
+          "input": 2518,
+          "output": 41,
+          "total": 2559,
+          "cached": 2304,
+          "reasoning": null,
+          "bytes": 10056,
+          "ms": 1289
+        },
+        {
+          "input": 2606,
+          "output": 84,
+          "total": 2690,
+          "cached": 2496,
+          "reasoning": 44,
+          "bytes": 10459,
+          "ms": 1583
+        }
+      ],
+      "wallMs": 35760,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": false,
+      "firstUpdateMs": null,
+      "finalTextMs": 35282
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "lookup",
+      "suite": "catalog",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 1989,
+          "output": 66,
+          "total": 2055,
+          "cached": null,
+          "reasoning": null,
+          "bytes": 7710,
+          "ms": 6345
+        },
+        {
+          "input": 2187,
+          "output": 138,
+          "total": 2325,
+          "cached": 2048,
+          "reasoning": 10,
+          "bytes": 8556,
+          "ms": 2107
+        },
+        {
+          "input": 2455,
+          "output": 45,
+          "total": 2500,
+          "cached": 2176,
+          "reasoning": null,
+          "bytes": 9721,
+          "ms": 1743
+        }
+      ],
+      "wallMs": 15460,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "glob",
+        "grep",
+        "read",
+        "read",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 2,
+      "modelTextBeforeFinal": false,
+      "firstUpdateMs": 10479,
+      "finalTextMs": 14590
+    },
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "lookup",
+      "suite": "catalog",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 9201,
+          "output": 79,
+          "total": 9280,
+          "cached": null,
+          "reasoning": 6,
+          "bytes": 44139,
+          "ms": 3547
+        },
+        {
+          "input": 9355,
+          "output": 127,
+          "total": 9482,
+          "cached": 9216,
+          "reasoning": null,
+          "bytes": 44855,
+          "ms": 1882
+        },
+        {
+          "input": 9613,
+          "output": 12,
+          "total": 9625,
+          "cached": 9344,
+          "reasoning": null,
+          "bytes": 45998,
+          "ms": 1912
+        }
+      ],
+      "wallMs": 12416,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "glob",
+        "read",
+        "read",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": false,
+      "firstUpdateMs": null,
+      "finalTextMs": 11798
+    },
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "edit",
+      "suite": "catalog",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 9664,
+          "output": 78,
+          "total": 9742,
+          "cached": null,
+          "reasoning": null,
+          "bytes": 46166,
+          "ms": 2271
+        },
+        {
+          "input": 9841,
+          "output": 146,
+          "total": 9987,
+          "cached": 9664,
+          "reasoning": 54,
+          "bytes": 46943,
+          "ms": 2385
+        },
+        {
+          "input": 10006,
+          "output": 79,
+          "total": 10085,
+          "cached": 9792,
+          "reasoning": 38,
+          "bytes": 47608,
+          "ms": 2052
+        },
+        {
+          "input": 10132,
+          "output": 41,
+          "total": 10173,
+          "cached": 9984,
+          "reasoning": null,
+          "bytes": 48187,
+          "ms": 1869
+        }
+      ],
+      "wallMs": 13981,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 6554,
+      "finalTextMs": 13208
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "edit",
+      "suite": "catalog",
+      "model": "deepseek-v4.1-flash-fast",
+      "calls": [
+        {
+          "input": 2266,
+          "output": 78,
+          "total": 2344,
+          "cached": null,
+          "reasoning": null,
+          "bytes": 8913,
+          "ms": 1499
+        },
+        {
+          "input": 2443,
+          "output": 166,
+          "total": 2609,
+          "cached": 2240,
+          "reasoning": 59,
+          "bytes": 9690,
+          "ms": 1772
+        },
+        {
+          "input": 2628,
+          "output": 41,
+          "total": 2669,
+          "cached": 2432,
+          "reasoning": null,
+          "bytes": 10433,
+          "ms": 1285
+        },
+        {
+          "input": 2716,
+          "output": 37,
+          "total": 2753,
+          "cached": 2624,
+          "reasoning": null,
+          "bytes": 10836,
+          "ms": 1195
+        }
+      ],
+      "wallMs": 9952,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 3,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 4359,
+      "finalTextMs": 9057
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "lookup",
+      "suite": "clean",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 1812,
+          "output": 76,
+          "total": 1888,
+          "cached": 235,
+          "reasoning": null,
+          "bytes": 6167,
+          "ms": 3288
+        },
+        {
+          "input": 2017,
+          "output": 75,
+          "total": 2092,
+          "cached": 1870,
+          "reasoning": 7,
+          "bytes": 7066,
+          "ms": 2539
+        },
+        {
+          "input": 2179,
+          "output": 58,
+          "total": 2237,
+          "cached": 2075,
+          "reasoning": null,
+          "bytes": 7868,
+          "ms": 2521
+        }
+      ],
+      "wallMs": 12431,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "glob",
+        "grep",
+        "read",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 2,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 6741,
+      "finalTextMs": 12046
+    },
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "lookup",
+      "suite": "clean",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 1836,
+          "output": 78,
+          "total": 1914,
+          "cached": 768,
+          "reasoning": null,
+          "bytes": 6627,
+          "ms": 2042
+        },
+        {
+          "input": 2031,
+          "output": 69,
+          "total": 2100,
+          "cached": 1792,
+          "reasoning": null,
+          "bytes": 7495,
+          "ms": 2282
+        },
+        {
+          "input": 2196,
+          "output": 92,
+          "total": 2288,
+          "cached": 2048,
+          "reasoning": 27,
+          "bytes": 8256,
+          "ms": 3910
+        },
+        {
+          "input": 2415,
+          "output": 36,
+          "total": 2451,
+          "cached": 2240,
+          "reasoning": null,
+          "bytes": 9248,
+          "ms": 2248
+        },
+        {
+          "input": 2491,
+          "output": 77,
+          "total": 2568,
+          "cached": 2432,
+          "reasoning": null,
+          "bytes": 9622,
+          "ms": 2015
+        }
+      ],
+      "wallMs": 15859,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "grep",
+        "glob",
+        "read",
+        "read",
+        "glob",
+        "grep",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 4223,
+      "finalTextMs": 15170
+    },
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "edit",
+      "suite": "clean",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 2356,
+          "output": 58,
+          "total": 2414,
+          "cached": 235,
+          "reasoning": null,
+          "bytes": 8654,
+          "ms": 2473
+        },
+        {
+          "input": 2513,
+          "output": 68,
+          "total": 2581,
+          "cached": 2414,
+          "reasoning": null,
+          "bytes": 9384,
+          "ms": 2035
+        },
+        {
+          "input": 2538,
+          "output": 29,
+          "total": 2567,
+          "cached": 384,
+          "reasoning": null,
+          "bytes": 9792,
+          "ms": 13614
+        },
+        {
+          "input": 2618,
+          "output": 34,
+          "total": 2652,
+          "cached": 2560,
+          "reasoning": null,
+          "bytes": 10160,
+          "ms": 1989
+        }
+      ],
+      "wallMs": 24746,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 6316,
+      "finalTextMs": 24293
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "edit",
+      "suite": "clean",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 2016,
+          "output": 58,
+          "total": 2074,
+          "cached": 128,
+          "reasoning": null,
+          "bytes": 7370,
+          "ms": 2189
+        },
+        {
+          "input": 2173,
+          "output": 77,
+          "total": 2250,
+          "cached": 2048,
+          "reasoning": 7,
+          "bytes": 8100,
+          "ms": 3947
+        },
+        {
+          "input": 2272,
+          "output": 29,
+          "total": 2301,
+          "cached": 2176,
+          "reasoning": null,
+          "bytes": 8561,
+          "ms": 1698
+        },
+        {
+          "input": 2352,
+          "output": 49,
+          "total": 2401,
+          "cached": 2304,
+          "reasoning": null,
+          "bytes": 8929,
+          "ms": 2258
+        }
+      ],
+      "wallMs": 13388,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 3,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 4552,
+      "finalTextMs": 12849
+    },
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "lookup",
+      "suite": "catalog",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 9168,
+          "output": 96,
+          "total": 9264,
+          "cached": 128,
+          "reasoning": null,
+          "bytes": 44121,
+          "ms": 2821
+        },
+        {
+          "input": 9316,
+          "output": 69,
+          "total": 9385,
+          "cached": 9216,
+          "reasoning": null,
+          "bytes": 44840,
+          "ms": 1893
+        },
+        {
+          "input": 9481,
+          "output": 64,
+          "total": 9545,
+          "cached": 9344,
+          "reasoning": 26,
+          "bytes": 45601,
+          "ms": 2466
+        },
+        {
+          "input": 9628,
+          "output": 62,
+          "total": 9690,
+          "cached": 9600,
+          "reasoning": null,
+          "bytes": 46242,
+          "ms": 2362
+        }
+      ],
+      "wallMs": 13017,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "glob",
+        "grep",
+        "read",
+        "read",
+        "grep"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 4951,
+      "finalTextMs": 12449
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "lookup",
+      "suite": "catalog",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 2062,
+          "output": 67,
+          "total": 2129,
+          "cached": 256,
+          "reasoning": null,
+          "bytes": 7692,
+          "ms": 1883
+        },
+        {
+          "input": 2258,
+          "output": 67,
+          "total": 2325,
+          "cached": 2048,
+          "reasoning": null,
+          "bytes": 8578,
+          "ms": 3297
+        },
+        {
+          "input": 2414,
+          "output": 78,
+          "total": 2492,
+          "cached": 2304,
+          "reasoning": null,
+          "bytes": 9317,
+          "ms": 2244
+        }
+      ],
+      "wallMs": 11042,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "glob",
+        "grep",
+        "read",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 2,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 4593,
+      "finalTextMs": 10570
+    },
+    {
+      "repeat": 1,
+      "variant": "cozy",
+      "task": "edit",
+      "suite": "catalog",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 2333,
+          "output": 58,
+          "total": 2391,
+          "cached": 128,
+          "reasoning": null,
+          "bytes": 8895,
+          "ms": 1920
+        },
+        {
+          "input": 2490,
+          "output": 77,
+          "total": 2567,
+          "cached": 2304,
+          "reasoning": 10,
+          "bytes": 9625,
+          "ms": 2306
+        },
+        {
+          "input": 2589,
+          "output": 29,
+          "total": 2618,
+          "cached": 2560,
+          "reasoning": null,
+          "bytes": 10090,
+          "ms": 1706
+        },
+        {
+          "input": 2676,
+          "output": 45,
+          "total": 2721,
+          "cached": 2560,
+          "reasoning": null,
+          "bytes": 10458,
+          "ms": 2151
+        }
+      ],
+      "wallMs": 11378,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 3,
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 4387,
+      "finalTextMs": 10759
+    },
+    {
+      "repeat": 1,
+      "variant": "stock",
+      "task": "edit",
+      "suite": "catalog",
+      "model": "minimax-m3.1-flash",
+      "calls": [
+        {
+          "input": 9621,
+          "output": 52,
+          "total": 9673,
+          "cached": 640,
+          "reasoning": null,
+          "bytes": 46148,
+          "ms": 4012
+        },
+        {
+          "input": 9772,
+          "output": 68,
+          "total": 9840,
+          "cached": 9664,
+          "reasoning": null,
+          "bytes": 46853,
+          "ms": 2474
+        },
+        {
+          "input": 9864,
+          "output": 29,
+          "total": 9893,
+          "cached": 9792,
+          "reasoning": null,
+          "bytes": 47261,
+          "ms": 3672
+        },
+        {
+          "input": 9944,
+          "output": 29,
+          "total": 9973,
+          "cached": 9920,
+          "reasoning": null,
+          "bytes": 47629,
+          "ms": 2420
+        }
+      ],
+      "wallMs": 16182,
+      "pass": true,
+      "checks": {
+        "files": true,
+        "answer": true,
+        "sequence": true
+      },
+      "tools": [
+        "read",
+        "read",
+        "edit",
+        "read"
+      ],
+      "toolErrors": 0,
+      "noticesBeforeFinal": 0,
+      "modelTextBeforeFinal": false,
+      "firstUpdateMs": null,
+      "finalTextMs": 15629
+    }
+  ]
+}

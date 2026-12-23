@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+# A blank line of Git patch context is a single space. Check the applied tree during Build.ps1.
+*.patch -text whitespace=-blank-at-eol
+*.ps1 text eol=crlf
+*.cmd text eol=crlf

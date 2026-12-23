@@ -1,0 +1,17 @@
+{
+  "name": "cozycode",
+  "version": "0.1.0",
+  "description": "A Windows OpenCode build with visible progress and smaller tool context",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "test": "node --test test/harness.test.mjs test/relay.test.mjs",
+    "smoke": "node test/smoke.mjs",
+    "bench:scripted": "node bench/scripted.mjs",
+    "bench:live": "node bench/live.mjs",
+    "bench:report": "node bench/report.mjs"
+  }
+}

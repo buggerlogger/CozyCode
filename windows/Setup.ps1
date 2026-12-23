@@ -1,0 +1,218 @@
+#requires -Version 5.1
+[CmdletBinding()]
+param(
+    [ValidateSet('Install','Verify','Uninstall')][string]$Mode = 'Install',
+    [switch]$NoPath,
+    [string]$TestHome
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$version = '0.1.0'
+$source = [IO.Path]::GetFullPath($PSScriptRoot)
+if ($env:OS -ne 'Windows_NT' -or !$env:PROCESSOR_ARCHITECTURE) { throw 'This release is for Windows x64.' }
+if (!$TestHome) {
+    if (![Environment]::Is64BitOperatingSystem) { throw 'A 64-bit system is required.' }
+    $userRoot = [IO.Path]::GetFullPath($env:USERPROFILE)
+    $appDir = Join-Path $env:LOCALAPPDATA 'Programs\CozyCode'
+    $startMenu = [Environment]::GetFolderPath('Programs')
+    $desktop = [Environment]::GetFolderPath('DesktopDirectory')
+    $config = Join-Path $userRoot '.config\opencode'
+    if ($env:XDG_CONFIG_HOME) { $config = Join-Path $env:XDG_CONFIG_HOME 'opencode' }
+    if ($env:OPENCODE_CONFIG_DIR) { $config = $env:OPENCODE_CONFIG_DIR }
+} else {
+    $userRoot = (Get-Item -LiteralPath $TestHome -Force).FullName
+    $testParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
+    if ([IO.Path]::GetDirectoryName($userRoot) -ne $testParent -or
+        [IO.Path]::GetFileName($userRoot) -notmatch '^cozy-install-[0-9a-f]{32}$') { throw 'Invalid installer test directory.' }
+    $appDir = Join-Path $userRoot 'Local\Programs\CozyCode'
+    $startMenu = Join-Path $userRoot 'Start Menu'
+    $desktop = Join-Path $userRoot 'Desktop'
+    $config = Join-Path $userRoot '.config\opencode'
+    $NoPath = $true
+}
+$binDir = Join-Path $userRoot '.local\bin'
+$plugin = Join-Path $config 'plugins\cozycode'
+$stateFile = Join-Path $appDir 'Installed.json'
+$gui = Join-Path $appDir 'CozyCode.exe'
+$cli = Join-Path $binDir 'cozycode.exe'
+$links = @((Join-Path $desktop 'CozyCode.lnk'), (Join-Path $startMenu 'CozyCode.lnk'))
+
+# Installed paths are determined here, never taken from a downloaded manifest.
+$files = [ordered]@{
+    'app/CozyCode.exe' = $gui
+    'app/opencode-cli.exe' = Join-Path $appDir 'opencode-cli.exe'
+    'app/opencode-cli.version' = Join-Path $appDir 'opencode-cli.version'
+    'app/THIRD_PARTY_NOTICES.md' = Join-Path $appDir 'THIRD_PARTY_NOTICES.md'
+    'LICENSE' = Join-Path $appDir 'LICENSE'
+    'Start-here.txt' = Join-Path $appDir 'Start-here.txt'
+    'Setup.ps1' = Join-Path $appDir 'Setup.ps1'
+    'Uninstall.cmd' = Join-Path $appDir 'Uninstall.cmd'
+    'bin' = $cli
+}
+foreach ($rel in @('index.js','catalog.js','progress.js','tools.js','tui.js','package.json','gui/init.js','gui/plugin.toml')) {
+    $files.Add("profile/plugins/cozycode/$rel", (Join-Path $plugin $rel))
+}
+function Confirm-CozyPath([string]$Path) {
+    $full = [IO.Path]::GetFullPath($Path)
+    if (!$full.StartsWith($userRoot + '\',[StringComparison]::OrdinalIgnoreCase)) {
+        throw "This installer only manages files in the current profile. Check $Path"
+    }
+    $current = $full
+    while ($current.Length -ge $userRoot.Length) {
+        $item = Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue
+        if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Check this linked destination before installing or removing CozyCode. $current"
+        }
+        if ($current -eq $userRoot) { break }
+        $current = [IO.Path]::GetDirectoryName($current)
+    }
+}
+function Get-CozyHash([string]$File) {
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $File).Hash.ToLowerInvariant()
+}
+function Test-CozyLink([string]$Path) {
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    $link = $shell.CreateShortcut($Path)
+    return ($link.TargetPath -eq $gui -and !$link.Arguments)
+}
+function Test-CozyBin([string]$Entry) {
+    [Environment]::ExpandEnvironmentVariables($Entry.Trim().Trim('"')).TrimEnd('\') -eq $binDir
+}
+function Update-CozyPath([bool]$Remove) {
+    if ($TestHome -or $NoPath) { return $false }
+    $user = $shell.Environment('USER')
+    $raw = [string]$user.Item('Path')
+    if (!$Remove) {
+        $found = @(($raw + ';' + $env:Path).Split(';') | Where-Object { Test-CozyBin $_ })
+        if ($found.Count) { return $false }
+        $next = if ($raw.Length) { $raw + ';' + $binDir } else { $binDir }
+        if ($next.Length -gt 32000) { throw 'User PATH is too long. Use -NoPath.' }
+        $user.Item('Path') = $next
+    } else {
+        # Remove only the exact entry added by this installer.
+        $parts = [Collections.Generic.List[string]]::new()
+        $parts.AddRange([string[]]$raw.Split(';'))
+        if (!$parts.Remove($binDir)) { return $false }
+        if (!$parts.Count) { $user.Remove('Path') } else { $user.Item('Path') = $parts -join ';' }
+    }
+    return $true
+}
+foreach ($file in @($files.Values) + $links + @($stateFile)) { Confirm-CozyPath $file }
+$shell = New-Object -ComObject WScript.Shell
+
+if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
+    $installed = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+    if ($installed.version -ne $version -or $installed.addedPath -isnot [bool]) {
+        throw 'Check the existing CozyCode version before continuing.'
+    }
+    foreach ($key in $files.Keys) {
+        $path = $files[$key]
+        $hash = $installed.files.$key
+        if ($hash -notmatch '^[0-9a-f]{64}$') { throw 'Unexpected installation manifest.' }
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+            if ($Mode -eq 'Uninstall') { continue }
+            throw "Missing installation file. $path"
+        }
+        if ((Get-CozyHash $path) -ne $hash) { throw "Preserved modified file. Back it up before removal. $path" }
+    }
+    foreach ($file in $links) {
+        if ($Mode -eq 'Uninstall' -and !(Test-Path -LiteralPath $file)) { continue }
+        if (!(Test-CozyLink $file)) { throw "Check the shortcut. $file" }
+    }
+    if ($Mode -ne 'Uninstall') {
+        Write-Host "Verified CozyCode $version, $($files.Count) files and two shortcuts."
+        return
+    }
+    foreach ($exe in @($gui, $cli, $files['app/opencode-cli.exe'])) {
+        if (!(Test-Path -LiteralPath $exe)) { continue }
+        try { [IO.File]::Open($exe,'Open','ReadWrite','None').Dispose() }
+        catch { throw 'Quit CozyCode and its local service before uninstalling.' }
+    }
+    foreach ($path in $links + @($files.Values)) {
+        Confirm-CozyPath $path
+        if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path -Force }
+    }
+    if ($installed.addedPath) { [void](Update-CozyPath $true) }
+    Remove-Item -LiteralPath $stateFile -Force
+    foreach ($folder in @((Join-Path $plugin 'gui'), $plugin, $appDir)) {
+        Confirm-CozyPath $folder
+        if ((Test-Path -LiteralPath $folder -PathType Container) -and !(Get-ChildItem -LiteralPath $folder -Force)) {
+            [IO.Directory]::Delete($folder, $false)
+        }
+    }
+    Write-Host 'CozyCode removed. Your OpenCode settings and session history are unchanged.'
+    return
+}
+if ($Mode -ne 'Install') { throw 'No CozyCode installation manifest found.' }
+
+# Refuse collisions up front, including existing plug-ins with additional files.
+foreach ($file in @($files.Values) + $links + @($stateFile)) {
+    if (Test-Path -LiteralPath $file) { throw "Refusing to overwrite $file" }
+}
+foreach ($folder in @($appDir, $plugin)) {
+    if ((Test-Path -LiteralPath $folder) -and (Get-ChildItem -LiteralPath $folder -Force)) {
+        throw "An existing directory is not empty. $folder"
+    }
+}
+$hashes = @{}
+foreach ($line in Get-Content -LiteralPath (Join-Path $source 'SHA256SUMS')) {
+    if ($line -notmatch '^([a-f0-9]{64})  ([a-zA-Z0-9_./-]+)$' -or $hashes.ContainsKey($Matches[2])) {
+        throw 'Malformed release manifest.'
+    }
+    $hashes.Add($Matches[2], $Matches[1])
+}
+$selected = [ordered]@{}
+foreach ($key in $files.Keys) {
+    $rel = if ($key -eq 'bin') { 'app/opencode-cli.exe' } else { $key }
+    $file = Join-Path $source $rel
+    if (!$hashes.ContainsKey($rel) -or (Get-CozyHash $file) -ne $hashes[$rel]) {
+        throw "Release file missing or changed. $rel"
+    }
+    $selected.Add($key, $hashes[$rel])
+}
+$created = [Collections.Generic.List[string]]::new()
+$added = $false
+try {
+    foreach ($key in $files.Keys) {
+        $rel = if ($key -eq 'bin') { 'app/opencode-cli.exe' } else { $key }
+        $to = $files[$key]
+        Confirm-CozyPath $to
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+        [IO.File]::Copy((Join-Path $source $rel), $to, $false)
+        $created.Add($to)
+        if ((Get-CozyHash $to) -ne $selected[$key]) { throw "Copy verification failed. $key" }
+    }
+    foreach ($file in $links) {
+        Confirm-CozyPath $file
+        if (Test-Path -LiteralPath $file) { throw "Shortcut collision. $file" }
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($file))
+        $link = $shell.CreateShortcut($file)
+        $link.TargetPath = $gui
+        $link.WorkingDirectory = $userRoot
+        $link.IconLocation = $gui + ',0'
+        $link.Description = 'CozyCode'
+        $link.Save()
+        $created.Add($file)
+        if (!(Test-CozyLink $file)) { throw 'Could not verify shortcut.' }
+    }
+    $added = Update-CozyPath $false
+    $json = [ordered]@{ version = $version; addedPath = $added; files = $selected } | ConvertTo-Json -Depth 3
+    $stream = [IO.File]::Open($stateFile,'CreateNew','Write','None')
+    $created.Add($stateFile)
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+        $stream.Write($bytes,0,$bytes.Length)
+    } finally { $stream.Dispose() }
+} catch {
+    if ($added) { [void](Update-CozyPath $true) }
+    foreach ($file in $created) {
+        Confirm-CozyPath $file
+        if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file -Force }
+    }
+    throw
+}
+Write-Host "Installed CozyCode $version for the current user. No administrator access needed."
+Write-Host 'Quit any running OpenCode window after saving your work. Open CozyCode from Start.'
+Write-Host 'In a new terminal, run cozycode --version or cozycode --standalone.'
+Write-Host 'The shared OpenCode profile also loads the plug-in. Read Start-here.txt for details.'

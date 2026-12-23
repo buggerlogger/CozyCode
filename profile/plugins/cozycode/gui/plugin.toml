@@ -1,0 +1,7 @@
+id = "cozycode"
+name = "CozyCode"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.js"
+description = "Tool-first task handling, compact personal skills and focused checks."
+capabilities = []

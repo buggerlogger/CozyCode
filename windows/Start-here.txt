@@ -1,0 +1,27 @@
+CozyCode 0.1.0 for Windows x64
+Independent preview based on OpenCode 2.6.6
+
+1. Extract the full ZIP to a folder. Double-click Install.cmd.
+2. Save your work and quit any existing OpenCode windows. Open CozyCode from Start.
+3. Select a provider and model in the app. Existing OpenCode settings carry over.
+4. In a new terminal, go to your project and run cozycode --standalone.
+
+Use the CozyCode agent for changes. Use Plan for review. Ask for "only the answer"
+to skip progress notices. For a reusable script, include its filename in your request.
+For the browser interface, run cozycode serve and open the printed localhost URL.
+
+This setup uses your normal OpenCode profile and sessions. The plug-in also affects
+stock OpenCode running under the same profile. If a previous service is still active,
+finish other sessions before using cozycode reload. Use --standalone for a fresh
+local CLI process. Do not run two different desktop versions at the same time.
+
+There is no bundled API key or free credit. Provider charges and permissions apply.
+This preview uses manual updates and unsigned binaries. Install.cmd runs the bundled
+PowerShell script with a process-only execution policy. No administrator rights,
+download during setup or permanent policy change are required.
+
+To remove, close the app and local service and run Uninstall.cmd from this folder
+or from %LOCALAPPDATA%\Programs\CozyCode. It checks installation hashes first.
+OpenCode settings and history stay in place.
+
+https://github.com/buggerlogger/CozyCode

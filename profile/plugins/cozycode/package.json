@@ -1,0 +1,11 @@
+{
+  "name": "cozycode",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./index.js",
+    "./tui": "./tui.js",
+    "./gui-experimental": "./gui/plugin.toml"
+  }
+}
