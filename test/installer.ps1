@@ -49,6 +49,47 @@ try {
     & $script -Mode Verify -TestHome $test
     & $script -Mode Install -TestHome $test
     if ((Get-FileHash -LiteralPath $command).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Bundle 'app\opencode-cli.exe')).Hash) { throw 'Unexpected CLI.' }
+    # Reconstruct the v0.1.0 layout and ownership manifest inside the test home.
+    # Change an old payload file to make sure an upgrade really replaces it.
+    $stateFile = Join-Path $app 'Installed.json'
+    $installed = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json
+    $installed.version = '0.1.0'
+    $plugin = [IO.Path]::GetDirectoryName($profilePlugin)
+    foreach ($rel in @('commands.js','skills.js','rewind.js','recovery.js','verification.js','usage.js','updates.js')) {
+        $installed.files.PSObject.Properties.Remove("profile/plugins/cozycode/$rel")
+        Remove-Item -LiteralPath (Join-Path $plugin $rel)
+    }
+    $sidecar = Join-Path $app 'opencode-cli.exe'
+    foreach ($old in @($command, $sidecar)) { [IO.File]::WriteAllText($old,'previous CLI') }
+    $installed.files.bin = (Get-FileHash -LiteralPath $command).Hash.ToLowerInvariant()
+    $installed.files.'app/opencode-cli.exe' = $installed.files.bin
+    [IO.File]::WriteAllText($profilePlugin,'// previous version')
+    $installed.files.'profile/plugins/cozycode/index.js' = (Get-FileHash -LiteralPath $profilePlugin).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText($stateFile, ($installed | ConvertTo-Json -Depth 4))
+    $collision = Join-Path $plugin 'commands.js'
+    [IO.File]::WriteAllText($collision,'// belongs to someone else')
+    Assert-CozyFailure { & $script -Mode Install -TestHome $test } '*Refusing to overwrite*'
+    if ([IO.File]::ReadAllText($collision) -ne '// belongs to someone else') { throw 'Upgrade overwrote a local file.' }
+    Remove-Item -LiteralPath $collision
+    $locked = [IO.File]::Open($command,'Open','Read','Read')
+    try { Assert-CozyFailure { & $script -Mode Install -TestHome $test } '*Quit CozyCode*' }
+    finally { $locked.Dispose() }
+    # Lock a later file. Both newly replaced executables must roll back if
+    # the installer cannot finish swapping the plugin.
+    $locked = [IO.File]::Open($profilePlugin, 'Open', 'Read', 'Read')
+    try { Assert-CozyFailure { & $script -Mode Install -TestHome $test } '*Replace*' }
+    finally { $locked.Dispose() }
+    foreach ($old in @($command,$sidecar)) {
+        if ([IO.File]::ReadAllText($old) -ne 'previous CLI') { throw 'Incomplete CLI rollback.' }
+    }
+    if ((Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json).version -ne '0.1.0') { throw 'Upgrade changed the manifest on failure.' }
+    if (Get-ChildItem -LiteralPath $test -Recurse -Filter '*.cozy-*') { throw 'Staging files left behind.' }
+    if ([IO.File]::ReadAllText($profilePlugin) -ne '// previous version') { throw 'Failed upgrade wrote a file.' }
+    & $script -Mode Install -TestHome $test
+    & $script -Mode Verify -TestHome $test
+    if (!(Test-Path -LiteralPath $collision) -or [IO.File]::ReadAllText($profilePlugin) -eq '// previous version') {
+        throw 'Upgrade did not replace the old profile.'
+    }
     $saved = [IO.File]::ReadAllBytes($profilePlugin)
     [IO.File]::AppendAllText($profilePlugin,'// local change')
     Assert-CozyFailure { & $script -Mode Uninstall -TestHome $test } '*Preserved modified file*'
@@ -69,7 +110,7 @@ try {
         Assert-CozyFailure { & $script -Mode Install -TestHome $test } '*Release file missing or changed*'
         if (Test-Path -LiteralPath $command) { throw 'Installed from an invalid package.' }
     }
-    Write-Host 'OK  Install, repeat install, integrity, shortcut targets, collision and removal checks.'
+    Write-Host 'OK  Install, repeat install, v0.1.0 upgrade, rollback, locks, integrity, shortcut targets, collision and removal checks.'
 } finally {
     Assert-CozyTemp
     if (Get-ChildItem -LiteralPath $test -Force -Recurse | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) {

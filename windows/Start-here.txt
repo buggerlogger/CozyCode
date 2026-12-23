@@ -1,8 +1,9 @@
-CozyCode 0.1.0 for Windows x64
+CozyCode 0.2.0 for Windows x64
 Independent preview based on OpenCode 2.6.6
 
-1. Extract the full ZIP to a folder. Double-click Install.cmd.
-2. Save your work and quit any existing OpenCode windows. Open CozyCode from Start.
+1. Save your work and quit existing CozyCode and OpenCode windows and services.
+2. Extract the full ZIP and double-click Install.cmd. Open CozyCode from Start.
+   The same installer upgrades a verified 0.1.0 installation in place.
 3. Select a provider and model in the app. Existing OpenCode settings carry over.
 4. In a new terminal, go to your project and run cozycode --standalone.
 
@@ -16,7 +17,12 @@ finish other sessions before using cozycode reload. Use --standalone for a fresh
 local CLI process. Do not run two different desktop versions at the same time.
 
 There is no bundled API key or free credit. Provider charges and permissions apply.
-This preview uses manual updates and unsigned binaries. Install.cmd runs the bundled
+Use /plan followed by a task for editable approval. Try /usage, /skill-settings,
+/verify and /rewind for the other controls. Completion checks are opt-in.
+The app checks public GitHub releases. Use /updates or cozycode upgrade for a
+manual check and set COZYCODE_UPDATES=off to opt out. Install updates yourself.
+
+This preview uses unsigned binaries. Install.cmd runs the bundled
 PowerShell script with a process-only execution policy. No administrator rights,
 download during setup or permanent policy change are required.
 

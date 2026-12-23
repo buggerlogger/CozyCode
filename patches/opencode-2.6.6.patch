@@ -164,34 +164,79 @@ index 2c1b197021f5384aa6383c7b65e9283213036d60..dace578b09bd77bd8639eaede1cb4707
      const response = yield* Effect.promise(() => client.plugin.list({ location: { directory: process.cwd() } }))
      const config = yield* Config.Service
      const global = yield* Global.Service
+diff --git a/packages/cli/src/cozy-updates.d.ts b/packages/cli/src/cozy-updates.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1154aa7584df8673e98a839a8c9cc7d04e76872
+--- /dev/null
++++ b/packages/cli/src/cozy-updates.d.ts
+@@ -0,0 +1,8 @@
++// The distribution build copies the same module used by the installed profile.
++export const version: string
++export const releases: string
++export function checkUpdates(options?: { force?: boolean }): Promise<{
++  disabled?: boolean
++  message?: string
++  failed?: boolean
++}>
 diff --git a/packages/cli/src/index.ts b/packages/cli/src/index.ts
-index 1440a9a4458ea0a63f07916707b3836e0e325f56..c2a04d2ff889f6c13b78279fee906f4694095b62 100755
+index 1440a9a4458ea0a63f07916707b3836e0e325f56..f209e4391fdc8d355f167227b082ed07ff74827e 100755
 --- a/packages/cli/src/index.ts
 +++ b/packages/cli/src/index.ts
-@@ -53,8 +53,16 @@ const loggedArgs = args.map((arg, index) => (index < kept ? arg : "<redacted>"))
+@@ -1,5 +1,6 @@
+ #!/usr/bin/env bun
+ 
++import { checkUpdates, releases, version as cozyVersion } from "./cozy-updates.js"
+ import { ensurePluginRuntime } from "@opencode/plugin/runtime"
+ import { NodeRuntime, NodeServices } from "@effect/platform-node"
+ import { Cause, Effect } from "effect"
+@@ -53,8 +54,23 @@ const loggedArgs = args.map((arg, index) => (index < kept ? arg : "<redacted>"))
  
  const Handlers = Runtime.handlers(Commands, {
    $: () => import("./commands/handlers/default"),
 -  upgrade: () => import("./commands/handlers/upgrade"),
 -  uninstall: () => import("./commands/handlers/uninstall"),
 +  upgrade: async () => ({
-+    default: () => Effect.sync(() => {
-+      process.stdout.write("See https://github.com/buggerlogger/CozyCode/releases for CozyCode releases and checksums. No changes made.\n")
++    default: () => Effect.promise(async () => {
++      const result = await checkUpdates({ force: true })
++      const status = result.disabled
++        ? "Update checks are off."
++        : result.message ?? (result.failed ? "GitHub is unavailable." : "No newer release found.")
++      process.stdout.write("CozyCode v" + cozyVersion + "  |  OpenCode " + OPENCODE_VERSION + "\n" + status + "\n" +
++        "Releases and checksums: " + releases + "\nNo changes made.\n")
 +    }),
 +  }),
 +  uninstall: async () => ({
 +    default: () => Effect.sync(() => {
-+      process.stdout.write("Close CozyCode, then run Uninstall.cmd in the extracted release folder. No changes made.\n")
++      process.stdout.write(process.platform === "win32"
++        ? "Close CozyCode, then run Uninstall.cmd in the extracted release folder. No changes made.\n"
++        : "Close CozyCode, then run ./install.sh --uninstall in the extracted folder. No changes made.\n")
 +    }),
 +  }),
    acp: () => import("./commands/handlers/acp"),
    api: () => import("./commands/handlers/api"),
    auth: {
 diff --git a/packages/cli/src/run/noninteractive.ts b/packages/cli/src/run/noninteractive.ts
-index 4c07f908b74b3c0080317b00ec78d86f5ef11f3d..e1c4d830d061c0f3be3bb6a1a612c509a280413a 100644
+index 4c07f908b74b3c0080317b00ec78d86f5ef11f3d..5abc6535be39ee72fad04ae3b72b9e83b808097b 100644
 --- a/packages/cli/src/run/noninteractive.ts
 +++ b/packages/cli/src/run/noninteractive.ts
-@@ -497,6 +497,16 @@ function renderer(input: Input) {
+@@ -175,7 +175,15 @@ export async function runNonInteractivePrompt(input: Input) {
+       // A busy period that ends before this prompt is delivered leaves the prompt queued for good.
+       if (terminal && !state.promoted && terminal.error) state.failure ??= terminal.error
+       if (terminal && state.promoted) state.outcomes.push(terminal)
+-      if (state.promoted && state.phase === "running") await render.event(event)
++      // The first step runs before InboxDelivered. Only local release notices
++      // from that step may reach this client before the queued prompt is active.
++      const releaseNotice =
++        event.type === "session.synthetic" &&
++        event.data.text === "" &&
++        event.data.metadata?.source === "cozycode" &&
++        event.data.metadata.notice === "progress" &&
++        event.data.metadata.update === true
++      if ((state.promoted || releaseNotice) && state.phase === "running") await render.event(event)
+     }
+   }
+ 
+@@ -497,6 +505,16 @@ function renderer(input: Input) {
  
      event: async (event: Event) => {
        const time = "created" in event ? event.created : Date.now()
@@ -283,6 +328,27 @@ index 4bd02a28282cc3efa14e9f4458ca0d34efe30946..5cdeba7ae1a9065c631d9ba2379ebf80
    const outcomeStatus = () =>
      props.outcome() === "success"
        ? [...styled("✓", colors.success), ...styled(" Ready", colors.text)]
+diff --git a/packages/core/src/plugin/host.ts b/packages/core/src/plugin/host.ts
+index e4c6c9e9373ea0f9431b1e48fba4e8f662deac3e..abf518f73e3efd4ec2c37e15e1220aadfe880f9c 100644
+--- a/packages/core/src/plugin/host.ts
++++ b/packages/core/src/plugin/host.ts
+@@ -704,6 +704,16 @@ export const makeFactory = Effect.fn("PluginHost.makeFactory")(function* (plugin
+   }
+   return (pluginID: string): Plugin.Context => ({
+     ...baseContext,
++    tool: {
++      ...baseContext.tool,
++      transform: (callback) =>
++        tools.transform((editor) =>
++          callback({
++            ...editor,
++            add: (tool) => editor.add({ ...tool, options: { ...tool.options, cozyOwner: pluginID } }),
++          }),
++        ),
++    },
+     event: {
+       // The bus only delivers the requested types, which TypeScript cannot follow through the generic signature.
+       subscribe: ((input?: { readonly types?: ReadonlyArray<string> }) => {
 diff --git a/packages/core/src/plugin/system-prompt/gpt-6.2.txt b/packages/core/src/plugin/system-prompt/gpt-6.2.txt
 index 2cd4d84ce1054d2e50be5b730f37fc35ca4c873a..b2297fdb5bf75f93393ceb2b97e0347081219f7f 100644
 --- a/packages/core/src/plugin/system-prompt/gpt-6.2.txt
@@ -18780,8 +18846,21 @@ index 0000000000000000000000000000000000000000..4cf1ad35ab7fa8344fd2ca27c2026d2c
 +entry = "init.js"
 +description = "Tool-first task handling, compact personal skills and focused checks."
 +capabilities = []
+diff --git a/packages/schema/src/tool.ts b/packages/schema/src/tool.ts
+index 6aa40e53b9c3332358802529bf67e8698ac39d98..471b2f27cd19822417c0379daa927510079d8ceb 100644
+--- a/packages/schema/src/tool.ts
++++ b/packages/schema/src/tool.ts
+@@ -75,6 +75,8 @@ export interface Options<
+   CMInput extends ValueSchema<any> = ValueSchema<any>,
+   CMOutput extends ValueSchema<any> | undefined = ValueSchema<any> | undefined,
+ > {
++  /** Registration owner for local usage attribution. Never sent to model providers. */
++  readonly cozyOwner?: string
+   readonly namespace?: string
+   readonly permission?: string
+   readonly codemode?:
 diff --git a/packages/tui/src/app.tsx b/packages/tui/src/app.tsx
-index 32eb1052fa20740773945d29e0bd670adabe35aa..89b33bf52efd364dfc07f8dc786f10de272162aa 100644
+index 32eb1052fa20740773945d29e0bd670adabe35aa..ed9af9e043b6f4e04b3db4ac235dd6a6e4423fb3 100644
 --- a/packages/tui/src/app.tsx
 +++ b/packages/tui/src/app.tsx
 @@ -686,23 +686,23 @@ function App() {
@@ -18812,6 +18891,18 @@ index 32eb1052fa20740773945d29e0bd670adabe35aa..89b33bf52efd364dfc07f8dc786f10de
      }
    })
  
+@@ -1011,9 +1011,9 @@ function App() {
+       },
+       {
+         name: "usage.show",
+-        title: "View usage",
++        title: "View provider usage",
+         category: "Agent",
+-        slash: { name: "usage" },
++        slash: { name: "provider-usage" },
+         run: () => {
+           dialog.replace(() => <DialogUsage />)
+         },
 diff --git a/packages/tui/src/component/dialog-agent.tsx b/packages/tui/src/component/dialog-agent.tsx
 index 34d60717a322c60ef7a975441423ba82f285f167..c50f7bd0d6856f9b30dc09c6bda18d094c6ec414 100644
 --- a/packages/tui/src/component/dialog-agent.tsx

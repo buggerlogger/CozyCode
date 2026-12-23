@@ -1,0 +1,27 @@
+CozyCode 0.2.0 preview for Linux x64
+Based on OpenCode 2.6.6. Tested on Ubuntu 24.04.
+
+Extract the archive, open the extracted folder in a terminal and run ./install.sh
+as your regular user. No sudo, package manager or network access is required for setup.
+Run ~/.local/bin/cozycode --standalone or launch CozyCode in the applications menu.
+If ~/.local/bin is already on PATH, you can use cozycode and cozycode-desktop.
+For the web client, run cozycode serve and open the printed local address.
+
+Choose your own model provider. Existing OpenCode settings and sessions carry over.
+The shared profile also loads CozyCode's plugin in OpenCode. Avoid running two
+different desktop versions at once. Provider charges and normal permissions apply.
+
+Use /plan to propose and review work. Use /skill-settings to adjust visibility,
+/usage for token estimates and /rewind for a reversible summary. Completion checks
+are opt-in. Read the example in the repository before enabling commands.
+
+The app checks public GitHub releases for updates. Set COZYCODE_UPDATES=off to
+disable checks or stable to skip previews. Run cozycode upgrade to check manually.
+Updates are installed by you.
+
+Check files with ~/.local/opt/cozycode/install.sh --verify
+Close all CozyCode windows and services before removing the app.
+Run ~/.local/opt/cozycode/install.sh --uninstall to remove the verified installation.
+Settings, chats and unrelated files remain in place.
+
+https://github.com/buggerlogger/CozyCode

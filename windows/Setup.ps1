@@ -8,7 +8,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$version = '0.1.0'
+$version = '0.2.0'
 $source = [IO.Path]::GetFullPath($PSScriptRoot)
 if ($env:OS -ne 'Windows_NT' -or !$env:PROCESSOR_ARCHITECTURE) { throw 'This release is for Windows x64.' }
 if (!$TestHome) {
@@ -51,6 +51,10 @@ $files = [ordered]@{
     'bin' = $cli
 }
 foreach ($rel in @('index.js','catalog.js','progress.js','tools.js','tui.js','package.json','gui/init.js','gui/plugin.toml')) {
+    $files.Add("profile/plugins/cozycode/$rel", (Join-Path $plugin $rel))
+}
+$legacyKeys = @($files.Keys)
+foreach ($rel in @('commands.js','skills.js','rewind.js','recovery.js','verification.js','usage.js','updates.js')) {
     $files.Add("profile/plugins/cozycode/$rel", (Join-Path $plugin $rel))
 }
 function Confirm-CozyPath([string]$Path) {
@@ -98,37 +102,119 @@ function Update-CozyPath([bool]$Remove) {
     }
     return $true
 }
+function Get-CozyPayload {
+    $hashes = @{}
+    foreach ($line in Get-Content -LiteralPath (Join-Path $source 'SHA256SUMS')) {
+        if ($line -notmatch '^([a-f0-9]{64})  ([a-zA-Z0-9_./-]+)$' -or $hashes.ContainsKey($Matches[2])) {
+            throw 'Malformed release manifest.'
+        }
+        $hashes.Add($Matches[2], $Matches[1])
+    }
+    $selected = [ordered]@{}
+    foreach ($key in $files.Keys) {
+        $rel = if ($key -eq 'bin') { 'app/opencode-cli.exe' } else { $key }
+        $file = Join-Path $source $rel
+        if (!$hashes.ContainsKey($rel) -or (Get-CozyHash $file) -ne $hashes[$rel]) {
+            throw "Release file missing or changed. $rel"
+        }
+        $selected.Add($key, $hashes[$rel])
+    }
+    return $selected
+}
+function Assert-CozyClosed {
+    foreach ($exe in @($gui, $cli, $files['app/opencode-cli.exe'])) {
+        if (!(Test-Path -LiteralPath $exe)) { continue }
+        try { [IO.File]::Open($exe,'Open','ReadWrite','None').Dispose() }
+        catch { throw 'Quit CozyCode and its local service before changing the installation.' }
+    }
+}
+# Upgrade only the files from the validated old layout. Stage and verify every
+# new byte beside its destination. Replace the manifest last and retain per-file
+# backups until every replacement succeeds. Shortcuts and PATH stay in place.
+function Update-CozyInstall {
+    Assert-CozyClosed
+    $selected = Get-CozyPayload
+    $pending = [Collections.Generic.List[object]]::new()
+    $applied = [Collections.Generic.Stack[object]]::new()
+    $suffix = '.cozy-' + [guid]::NewGuid().ToString('N')
+    try {
+        foreach ($key in (@($files.Keys) + 'Installed.json')) {
+            $manifest = $key -eq 'Installed.json'
+            $to = if ($manifest) { $stateFile } else { $files[$key] }
+            $exists = $manifest -or $legacyKeys -contains $key
+            if (!$manifest -and $exists -and $installed.files.$key -eq $selected[$key]) { continue }
+            Confirm-CozyPath $to
+            $step = [pscustomobject]@{ Path=$to; New=$to+$suffix; Old=$to+$suffix+'.old'; Replace=$exists }
+            if ($manifest) {
+                $json = [ordered]@{ version=$version; addedPath=$installed.addedPath; files=$selected } | ConvertTo-Json -Depth 3
+                $stream = [IO.File]::Open($step.New,'CreateNew','Write','None')
+                $pending.Add($step)
+                try {
+                    $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+                    $stream.Write($bytes, 0, $bytes.Length)
+                } finally { $stream.Dispose() }
+            } else {
+                $rel = if ($key -eq 'bin') { 'app/opencode-cli.exe' } else { $key }
+                [IO.File]::Copy((Join-Path $source $rel), $step.New, $false)
+                $pending.Add($step)
+                if ((Get-CozyHash $step.New) -ne $selected[$key]) { throw "Copy verification failed. $key" }
+            }
+        }
+        foreach ($step in $pending) {
+            Confirm-CozyPath $step.Path
+            if ($step.Replace) { [IO.File]::Replace($step.New, $step.Path, $step.Old) }
+            else { [IO.File]::Move($step.New, $step.Path) }
+            $applied.Push($step)
+        }
+    } catch {
+        while ($applied.Count) {
+            $step = $applied.Pop()
+            try {
+                Confirm-CozyPath $step.Path
+                if ($step.Replace) { [IO.File]::Replace($step.Old, $step.Path, $step.New) }
+                else { [IO.File]::Delete($step.Path) }
+            } catch { Write-Warning "Could not undo change at $($step.Path). Check $($step.Old)." }
+        }
+        throw
+    } finally {
+        foreach ($step in $pending) { [IO.File]::Delete($step.New) }
+    }
+    foreach ($step in $applied) { if ($step.Replace) { [IO.File]::Delete($step.Old) } }
+    Write-Host "Updated CozyCode from $($installed.version) to $version. Settings and sessions are unchanged."
+}
 foreach ($file in @($files.Values) + $links + @($stateFile)) { Confirm-CozyPath $file }
 $shell = New-Object -ComObject WScript.Shell
 
 if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
     $installed = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
-    if ($installed.version -ne $version -or $installed.addedPath -isnot [bool]) {
+    $upgrade = $Mode -eq 'Install' -and $installed.version -eq '0.1.0'
+    if ((!$upgrade -and $installed.version -ne $version) -or $installed.addedPath -isnot [bool]) {
         throw 'Check the existing CozyCode version before continuing.'
     }
     foreach ($key in $files.Keys) {
         $path = $files[$key]
+        if ($upgrade -and $legacyKeys -notcontains $key) {
+            if (Test-Path -LiteralPath $path) { throw "Refusing to overwrite $path" }
+            continue
+        }
         $hash = $installed.files.$key
         if ($hash -notmatch '^[0-9a-f]{64}$') { throw 'Unexpected installation manifest.' }
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
             if ($Mode -eq 'Uninstall') { continue }
             throw "Missing installation file. $path"
         }
-        if ((Get-CozyHash $path) -ne $hash) { throw "Preserved modified file. Back it up before removal. $path" }
+        if ((Get-CozyHash $path) -ne $hash) { throw "Preserved modified file. Back it up and restore the original first. $path" }
     }
     foreach ($file in $links) {
         if ($Mode -eq 'Uninstall' -and !(Test-Path -LiteralPath $file)) { continue }
         if (!(Test-CozyLink $file)) { throw "Check the shortcut. $file" }
     }
+    if ($upgrade) { Update-CozyInstall; return }
     if ($Mode -ne 'Uninstall') {
         Write-Host "Verified CozyCode $version, $($files.Count) files and two shortcuts."
         return
     }
-    foreach ($exe in @($gui, $cli, $files['app/opencode-cli.exe'])) {
-        if (!(Test-Path -LiteralPath $exe)) { continue }
-        try { [IO.File]::Open($exe,'Open','ReadWrite','None').Dispose() }
-        catch { throw 'Quit CozyCode and its local service before uninstalling.' }
-    }
+    Assert-CozyClosed
     foreach ($path in $links + @($files.Values)) {
         Confirm-CozyPath $path
         if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path -Force }
@@ -155,22 +241,7 @@ foreach ($folder in @($appDir, $plugin)) {
         throw "An existing directory is not empty. $folder"
     }
 }
-$hashes = @{}
-foreach ($line in Get-Content -LiteralPath (Join-Path $source 'SHA256SUMS')) {
-    if ($line -notmatch '^([a-f0-9]{64})  ([a-zA-Z0-9_./-]+)$' -or $hashes.ContainsKey($Matches[2])) {
-        throw 'Malformed release manifest.'
-    }
-    $hashes.Add($Matches[2], $Matches[1])
-}
-$selected = [ordered]@{}
-foreach ($key in $files.Keys) {
-    $rel = if ($key -eq 'bin') { 'app/opencode-cli.exe' } else { $key }
-    $file = Join-Path $source $rel
-    if (!$hashes.ContainsKey($rel) -or (Get-CozyHash $file) -ne $hashes[$rel]) {
-        throw "Release file missing or changed. $rel"
-    }
-    $selected.Add($key, $hashes[$rel])
-}
+$selected = Get-CozyPayload
 $created = [Collections.Generic.List[string]]::new()
 $added = $false
 try {

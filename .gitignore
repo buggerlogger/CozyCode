@@ -16,3 +16,7 @@ dist/
 private/
 *.private.json
 CozyCode-benchmark.html
+
+*.tar.gz
+*.tar.gz.sha256
+*.zip.sha256

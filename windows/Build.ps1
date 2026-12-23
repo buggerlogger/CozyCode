@@ -105,6 +105,7 @@ try {
     Assert-CozySuccess 'Patch check'
     git -c core.longpaths=true apply $patch
     Assert-CozySuccess 'Apply patch'
+    Copy-Item -LiteralPath (Join-Path $repo 'profile\plugins\cozycode\updates.js') -Destination (Join-Path $src 'packages\cli\src\cozy-updates.js')
     Write-Host "Prepared OpenCode $revision with the CozyCode patch."
     if ($PrepareOnly) { return }
     bun install --filter '@opencode/cli' --ignore-scripts --frozen-lockfile --linker isolated --no-progress --network-concurrency 10
@@ -154,7 +155,7 @@ try {
         Write-Host 'CLI built. Copy the profile plug-in as described in README.md.'
         return
     }
-    $folder = Join-Path $root 'CozyCode-v0.1.0-windows-x64'
+    $folder = Join-Path $root 'CozyCode-v0.2.0-windows-x64'
     & (Join-Path $PSScriptRoot 'Package.ps1') -CliExe $cli -DesktopExe $gui -DesktopNotices (Join-Path $desktop 'THIRD_PARTY_NOTICES.md') -Folder $folder
     Write-Host "Built $folder.zip"
 } finally { Pop-Location }

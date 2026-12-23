@@ -1,7 +1,13 @@
+import { commands } from "./commands.js"
+import { manager, routedAgent, runFork } from "./skills.js"
+import { finishingTodo, trackChanges, verifier } from "./verification.js"
+import { rewindStore } from "./rewind.js"
 import { basename, dirname, relative, resolve } from "node:path"
 import { existsSync } from "node:fs"
 import { eligible, needsSearch, registerSearch, route } from "./catalog.js"
 import { announce, completed, hideNotices, progressFor } from "./progress.js"
+import { updateWatcher } from "./updates.js"
+import { rememberFailure, takeFeedback } from "./recovery.js"
 import { shortenTools } from "./tools.js"
 
 const brand = "CozyCode"
@@ -165,6 +171,7 @@ function guide(request, state) {
     state.reminders--
     lines.push("A helper write was skipped. Its contents were never saved. Do not read, edit or run the proposed file. Work from confirmed inputs only. If a required input is missing, say so.")
   }
+  lines.push(...takeFeedback(state))
   if (state?.shellFailures >= 2 && state.shellReminders > 0) {
     state.shellReminders--
     lines.push("Two shell attempts returned errors or nonzero exits. Stop repeating failed commands. Evaluate the actual results before acting. If blocked, report the failure honestly.")
@@ -177,6 +184,11 @@ export default {
   id: "cozycode",
   async setup(ctx) {
     const turns = new Map()
+    const update = updateWatcher()
+    const verify = verifier(ctx)
+    const rewind = rewindStore(ctx)
+    const skills = manager(ctx)
+    const ui = await commands(ctx, turns, skills, rewind)
     let rows = new Map()
     let registered
     let search
@@ -190,8 +202,22 @@ export default {
     })
 
     await ctx.session.hook("prompt", async event => {
+      await ui.cancel?.(event.sessionID)
+      if (ctx.storage) await skills.init()
+      const manual = []
+      if (event.prompt?.skills?.length) {
+        const keep = []
+        for (const input of event.prompt.skills) {
+          const row = skills.allowed(input.id, true)
+          const agent = await routedAgent(row)
+          if (agent) manual.push({ row, agent })
+          else keep.push(input)
+        }
+        event.prompt.skills = keep
+        if (manual.length && !event.prompt.text?.trim()) event.prompt.text = "Report the isolated skill results."
+      }
       // Compatibility skill imports register late. Collect their metadata once the host
-      // is ready, then refresh it on registry updates. No skill is removed or disabled.
+      // is ready, then refresh it on registry updates and visibility changes.
       registered ??= ctx.skill.transform(editor => {
         rows = eligible(editor)
         for (const turn of turns.values()) turn.catalog = undefined
@@ -199,8 +225,12 @@ export default {
       await registered
       if (!search && needsSearch(rows)) search = registerSearch(ctx, turns, () => rows)
       if (search) await search
+      turns.get(event.sessionID)?.cancel?.abort()
       turns.delete(event.sessionID)
       turns.set(event.sessionID, {
+        manual,
+        args: event.prompt?.text ?? "",
+        cancel: new AbortController(),
         policy: scriptPolicy(event.prompt?.text ?? ""),
         progress: progressFor(event.prompt?.text ?? ""),
         pending: new Set(),
@@ -208,22 +238,50 @@ export default {
         shellFailures: 0,
         shellReminders: 0,
       })
-      if (turns.size > 256) turns.delete(turns.keys().next().value)
+      if (turns.size > 256) {
+        const oldest = turns.keys().next().value
+        turns.get(oldest).cancel.abort()
+        turns.delete(oldest)
+      }
     })
 
-    await ctx.session.hook("experimental.step", event => {
-      announce(turns.get(event.sessionID)?.progress, event)
+    await ctx.session.hook("experimental.step", async event => {
+      const state = turns.get(event.sessionID)
+      const progress = state?.progress
+      for (const { row, agent } of state?.manual.splice(0) ?? []) {
+        const current = skills.allowed(row.id, true)
+        if (!current || current.skill.path !== row.skill.path) throw new Error("Skill no longer available.")
+        const result = await runFork(ctx, event.sessionID, current, agent, state.args, undefined, state.cancel.signal)
+        trackChanges(state, { agent: "build", tool: "execute", status: "completed" })
+        // The host delivers the linked child's final reply exactly once.
+        if (progress) event.messages.push({ text: "",
+          description: "CozyCode · Finished an isolated skill.",
+          metadata: { source: "cozycode", notice: "progress", childID: result.sessionID } })
+      }
+      if (progress) update?.(event)
+      announce(progress, event)
     })
 
-    await ctx.session.hook("context", request => {
+    await ctx.session.hook("experimental.idle", async event => {
+      const state = turns.get(event.sessionID)
+      if (!state || event.background?.some(job => job.sessionID === event.sessionID)) return
+      if (state.agent === "plan") return ui.ready?.(event.sessionID)
+      await verify(state, event.sessionID, "stop")
+    })
+
+    await ctx.session.hook("context", async request => {
+      const state = turns.get(request.sessionID)
+      if (state) state.agent = request.agent
       hideNotices(request)
+      await rewind.apply(request, "context")
       route(request, rows, turns.get(request.sessionID))
       shortenRepeats(request)
       guide(request, turns.get(request.sessionID))
     })
     for (const name of ["generate", "compaction"]) {
-      await ctx.session.hook(name, request => {
+      await ctx.session.hook(name, async request => {
         hideNotices(request)
+        await rewind.apply(request, name)
         route(request, rows)
       })
     }
@@ -232,11 +290,13 @@ export default {
     // refusal of helper files also covers retries of new files in the project root.
     // Do not probe a path outside the active folder before host permission checks.
     // The host checks normal permissions on every actual call, including a retry.
-    await ctx.tool.hook("execute.before", event => {
+    await ctx.tool.hook("execute.before", async event => {
+      if (event.tool === "skill") skills.allowed(event.input?.id)
       // Older 2.0 hosts cannot turn a thrown error into a single rejected call.
       if (typeof event.codemode !== "boolean" || event.agent !== "build") return
       const state = turns.get(event.sessionID)
       if (!state) return
+      if (finishingTodo(event)) await verify(state, event.sessionID, "task")
       if (event.tool === "read" || event.tool === "edit") {
         if (!state.pending.size || typeof event.input?.path !== "string") return
         const root = resolve(ctx.location.directory)
@@ -266,10 +326,30 @@ export default {
       throw new Error("CozyCode skipped a likely disposable helper. This call wrote no file. Do not read, edit or run it. Use existing inputs and direct tools. Only retry a write for a required deliverable. Normal permissions still apply.")
     })
 
-    await ctx.tool.hook("execute.after", event => {
-      if (typeof event.codemode !== "boolean" || event.agent !== "build") return
+    await ctx.tool.hook("execute.after", async event => {
       const state = turns.get(event.sessionID)
+      if (event.tool === "skill" && event.status === "completed") {
+        const row = skills.get(event.input?.id)
+        const agent = await routedAgent(row)
+        if (agent) {
+          let content, childID
+          try {
+            if (!state || event.agent !== "build" || event.automation) throw new Error("Use a top-level Build session.")
+            const result = await runFork(ctx, event.sessionID, row, agent, state.args, event.result?.output?.content, state.cancel.signal)
+            content = "Isolated skill completed. Its summary is in the linked subagent result."
+            childID = result.sessionID
+            trackChanges(state, { agent: "build", tool: "execute", status: "completed" })
+          } catch (error) {
+            content = "Isolated skill stopped. " + (error.message || "Check permissions and agent selection.")
+          }
+          event.result = { content, output: { content, directory: event.result.output?.directory || "" },
+            metadata: { name: row.name, ...(childID && { sessionID: childID }) } }
+        }
+      }
+      if (typeof event.codemode !== "boolean" || event.agent !== "build") return
       if (!state) return
+      trackChanges(state, event)
+      rememberFailure(state, event)
       completed(state.progress, event)
       if (event.tool === "shell") {
         // A completed process can have a failing exit status. A running one has no exit code.
@@ -285,5 +365,9 @@ export default {
       const file = event.tool === "read" || event.tool === "edit" ? event.input : proposedFile(event)
       if (typeof file?.path === "string") state.pending.delete(identity(resolve(ctx.location.directory, file.path)))
     })
+    return () => {
+      for (const state of turns.values()) state.cancel.abort()
+      return ui.close?.()
+    }
   },
 }

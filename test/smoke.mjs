@@ -1,4 +1,4 @@
-// Run with Node 22+ on Windows. The model endpoint is local and scripted.
+// Run with Node 22+ on Windows or Linux. The model endpoint is local and scripted.
 // Only the profile in this package is copied. No private settings or user skills are read.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
@@ -21,8 +21,8 @@ const timeline = process.argv.includes("--timeline")
 const desktop = args[0] === "--desktop"
   ? path.resolve(args[1] || path.join(process.env.LOCALAPPDATA, "Programs", "CozyCode"))
   : undefined
-const executable = desktop ? path.join(desktop, "opencode-cli.exe")
-  : path.resolve(args[0] || path.join(process.env.USERPROFILE, ".local", "bin", "cozycode.exe"))
+const executable = desktop ? path.join(desktop, process.platform === "win32" ? "opencode-cli.exe" : "opencode-cli")
+  : path.resolve(args[0] || path.join(process.env.USERPROFILE || process.env.HOME, ".local", "bin", process.platform === "win32" ? "cozycode.exe" : "cozycode"))
 const model = "deepseek-v4.1-flash-fast"
 const temp = fs.realpathSync(tmpdir())
 const home = fs.mkdtempSync(path.join(temp, "cozycode-check-"))
@@ -31,13 +31,14 @@ const work = path.join(home, "demo")
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   /^(systemroot|windir|path|pathext|comspec|os|programfiles|programfiles\(x86\)|programw6432|systemdrive|username|number_of_processors|processor_architecture)$/i.test(key)))
 Object.assign(env, {
+  ...(process.platform !== "win32" && process.env.DISPLAY && { DISPLAY: process.env.DISPLAY, XAUTHORITY: process.env.XAUTHORITY }),
   HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: path.dirname(config),
   APPDATA: path.join(home, "roaming"), LOCALAPPDATA: path.join(home, "local"),
   XDG_DATA_HOME: path.join(home, "data"), XDG_CACHE_HOME: path.join(home, "cache"),
   XDG_STATE_HOME: path.join(home, "state"), TEMP: path.join(home, "temp"), TMP: path.join(home, "temp"),
   OPENCODE_CONFIG_DIR: config, OPENCODE_TEST_HOME: home, OPENCODE_CONFIG_PROJECT_DISABLE: "1",
   OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_FREE_MODELS: "1",
-  OPENCODE_DISABLE_FILEWATCHER: "1", OPENCODE_DISABLE_FFF: "1", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "NUL",
+  OPENCODE_DISABLE_FILEWATCHER: "1", OPENCODE_DISABLE_FFF: "1", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null",
   OPENCODE_DISABLE_TELEMETRY: "1", NO_COLOR: "1", NO_PROXY: "127.0.0.1,localhost", HTTP_PROXY: "http://127.0.0.1:1", HTTPS_PROXY: "http://127.0.0.1:1",
 })
 
@@ -96,7 +97,7 @@ const server = createServer(async (req, res) => {
 })
 
 async function checkDesktop(folder) {
-  const gui = path.join(folder, "CozyCode.exe")
+  const gui = path.join(folder, process.platform === "win32" ? "CozyCode.exe" : "cozycode-desktop")
   assert(fs.existsSync(gui), "Desktop executable missing")
   assert.equal(fs.readFileSync(path.join(folder, "opencode-cli.version"), "utf8").trim(), "2.6.6")
   const password = randomUUID()
@@ -655,9 +656,10 @@ async function checkAgent(configFile, file) {
   }
   console.log("OK  Glob and grep results matched the original outputs or exact repeats. Both short reads kept.")
   await run("Report the result of the local test.", 4, (step, context, results, call) => {
+    if (step === 2) assert.match(context, /The command returned an error/)
     if (step === 3) assert.match(context, /Two shell attempts returned errors or nonzero exits/)
     else assert.doesNotMatch(context, /Two shell attempts returned errors or nonzero exits/)
-    if (step < 4) call("shell", { command: "cmd.exe /d /c exit " + [5, 7, 0][step - 1] })
+    if (step < 4) call("shell", { command: (process.platform === "win32" ? "cmd.exe /d /c exit " : "exit ") + [5, 7, 0][step - 1] })
   })
   console.log("OK  Two different nonzero exits triggered a reminder. A successful exit cleared it.")
   await run("Create the Python script tmp_check.py with print(7).", 2, (step, context, results, call) => {
@@ -788,7 +790,27 @@ try {
   put(file, "timeout = 12\n")
   put(path.join(work, "notes.txt"), "Use seconds.\n")
   put(path.join(work, "AGENTS.md"), "Preserve project instruction demo37.\n")
-  if (args[1] === "--roundtrip") {
+  if (args[1] === "--updates") {
+    assert(!desktop && !benchmark && !profileOnly)
+    fs.cpSync(profile, config, {recursive:true})
+    delete env.OPENCODE_DISABLE_AUTOUPDATE
+    env.COZYCODE_UPDATES = "preview"
+    const {version}=await import("../profile/plugins/cozycode/updates.js")
+    put(path.join(env.XDG_CACHE_HOME, "cozycode", "preview.json"),
+      JSON.stringify({version,time:Date.now(),tag:"v77.3.1"}))
+    const entries = await run("Inspect settings.txt and tell me what it says.",2,
+      (step,context,results,call) => {
+        assert.doesNotMatch(context + results,/v77\.3\.1/)
+        if (step === 1) call("read",{path:"settings.txt"})
+      },[],true)
+    const notices=entries.filter(row=>row.type==="progress" && row.text?.includes("v77.3.1"))
+    assert.equal(notices.length,1,JSON.stringify(entries.filter(e=>e.type==="progress")))
+    assert.match(notices[0].text,/github\.com\/buggerlogger\/CozyCode\/releases\/tag\/v77\.3\.1/)
+    env.COZYCODE_UPDATES = "off"
+    const silent = await run("Read the setting",1,()=>{},[],true)
+    assert(!JSON.stringify(silent).includes("v77.3.1"))
+    console.log("OK  Cached preview notice reached the user once, stayed out of the model, and respected opt-out.")
+  } else if (args[1] === "--roundtrip") {
     assert(!timeline && !benchmark && !catalog && !profileOnly && args[2], "Use <CozyCode.exe path> --roundtrip <stock CLI>")
     await roundTrip(path.resolve(args[2]), file)
   } else if (timeline) {

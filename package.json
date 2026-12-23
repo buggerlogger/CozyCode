@@ -1,14 +1,15 @@
 {
   "name": "cozycode",
-  "version": "0.1.0",
-  "description": "A Windows OpenCode build with visible progress and smaller tool context",
+  "version": "0.2.0",
+  "description": "An OpenCode distribution for Windows and Linux with plan approval, verification and context controls",
   "license": "MIT",
   "private": true,
   "engines": {
     "node": ">=22.14.0"
   },
   "scripts": {
-    "test": "node --test test/harness.test.mjs test/relay.test.mjs",
+    "test": "node --test test/harness.test.mjs test/relay.test.mjs test/features.test.mjs",
+    "test:service": "node test/service.mjs",
     "smoke": "node test/smoke.mjs",
     "bench:scripted": "node bench/scripted.mjs",
     "bench:live": "node bench/live.mjs",
