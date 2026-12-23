@@ -18,6 +18,7 @@ assert(!(benchmark && catalog), "Run --benchmark and --catalog separately")
 const profileOnly = process.argv.includes("--profile-only")
 const args = process.argv.slice(2).filter(arg => !["--benchmark", "--catalog", "--profile-only"].includes(arg))
 const timeline = process.argv.includes("--timeline")
+const previewInTimeline = timeline && process.argv.includes("--updates")
 const desktop = args[0] === "--desktop"
   ? path.resolve(args[1] || path.join(process.env.LOCALAPPDATA, "Programs", "CozyCode"))
   : undefined
@@ -255,11 +256,12 @@ async function checkTimeline(gui, url, local) {
   function observe(stdout) {
     const rows = stdout.split("\n").slice(0, -1).filter(Boolean).map(line => JSON.parse(line))
     const notices = rows.filter(e => e.type === "progress")
-    if (notices.length !== 3) return
+    if (notices.length !== (previewInTimeline ? 4 : 3)) return
     ready({ session: rows.find(e => e.sessionID)?.sessionID, notices, hasText: rows.some(e => e.type === "text") })
   }
   const entries = await run("Check the current timeout in settings.txt and notes.txt, change it to 20 seconds, then verify the edit.",
     4, async (step, context, results, call) => {
+      assert.doesNotMatch(context + results, /v77\.3\.1/)
       if (step === 1) {
         call("read", { path: "settings.txt" })
         call("read", { path: "notes.txt" })
@@ -271,7 +273,12 @@ async function checkTimeline(gui, url, local) {
       const live = await Promise.race([pending, delay(8000, undefined, { ref: false })])
       assert(live && !live.hasText, "Expected live notices while the reply was withheld")
       assert.match(live.session, /^ses/)
-      assert.match(live.notices[2].text, /Read settings\.txt after the edit/)
+      if (previewInTimeline) {
+        const updates = live.notices.filter(e => e.text.includes("v77.3.1"))
+        assert.equal(updates.length, 1)
+        assert.match(updates[0].text, /v77\.3\.1 available\. \/updates · https:/)
+      }
+      assert.match(live.notices.at(-1).text, /Read settings\.txt after the edit/)
       const app = spawn(gui, ["--live", "--server", url, "--app-id=local.cozycode.preview",
         "--session", live.session, "--scale", "1", "--at", "2.50", "--snap", snap],
         { cwd: work, env: local, windowsHide: true, stdio: "ignore", timeout: 55000 })
@@ -285,7 +292,7 @@ async function checkTimeline(gui, url, local) {
     assert(target.endsWith(".png"))
     fs.copyFileSync(snap, target, fs.constants.COPYFILE_EXCL)
   }
-  console.log("OK  Captured an attached desktop session with three CLI notices while the final answer was held.")
+  console.log("OK  Captured three progress notices" + (previewInTimeline ? " and one preview alert" : "") + " before the final answer.")
 }
 
 async function streamingNotices() {
@@ -790,14 +797,16 @@ try {
   put(file, "timeout = 12\n")
   put(path.join(work, "notes.txt"), "Use seconds.\n")
   put(path.join(work, "AGENTS.md"), "Preserve project instruction demo37.\n")
-  if (args[1] === "--updates") {
-    assert(!desktop && !benchmark && !profileOnly)
-    fs.cpSync(profile, config, {recursive:true})
+  if (args[1] === "--updates" || previewInTimeline) {
     delete env.OPENCODE_DISABLE_AUTOUPDATE
     env.COZYCODE_UPDATES = "preview"
     const {version}=await import("../profile/plugins/cozycode/updates.js")
     put(path.join(env.XDG_CACHE_HOME, "cozycode", "preview.json"),
       JSON.stringify({version,time:Date.now(),tag:"v77.3.1"}))
+  }
+  if (args[1] === "--updates") {
+    assert(!desktop && !benchmark && !profileOnly)
+    fs.cpSync(profile, config, {recursive:true})
     const entries = await run("Inspect settings.txt and tell me what it says.",2,
       (step,context,results,call) => {
         assert.doesNotMatch(context + results,/v77\.3\.1/)
@@ -805,6 +814,7 @@ try {
       },[],true)
     const notices=entries.filter(row=>row.type==="progress" && row.text?.includes("v77.3.1"))
     assert.equal(notices.length,1,JSON.stringify(entries.filter(e=>e.type==="progress")))
+    assert.match(notices[0].text,/v77\.3\.1 available\. \/updates · https:/)
     assert.match(notices[0].text,/github\.com\/buggerlogger\/CozyCode\/releases\/tag\/v77\.3\.1/)
     env.COZYCODE_UPDATES = "off"
     const silent = await run("Read the setting",1,()=>{},[],true)

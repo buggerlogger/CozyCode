@@ -75,6 +75,10 @@ test("update checks respect opt-out, back off offline, reuse ETags and send no w
   const first = await checkUpdates(options)
   assert.match(first.message, /v3\.2\.1/)
   assert.equal((await checkUpdates(options)).message, first.message)
+  assert.equal(
+    (await checkUpdates({ ...options, compact: true })).message,
+    "CozyCode v3.2.1 available. /updates · https://github.com/buggerlogger/CozyCode/releases/tag/v3.2.1",
+  )
   assert.equal(count, 1)
   const cached = await checkUpdates({
     ...options,
@@ -110,9 +114,9 @@ test("watcher never calls GitHub in a stock OpenCode process and emits a local n
     for (const k of ["COZYCODE_UPDATES", "OPENCODE_DISABLE_AUTOUPDATE"]) if (k in old) process.env[k] = old[k]
   })
   let calls = 0
-  const mock = async () => {
+  const mock = async ({ compact }) => {
     calls++
-    return { message: releaseNote("v1.1.0") }
+    return { message: releaseNote("v1.1.0", compact) }
   }
   assert.equal(updateWatcher(mock, "opencode.exe"), undefined)
   const watch = updateWatcher(mock, "opencode-cli")
@@ -124,6 +128,7 @@ test("watcher never calls GitHub in a stock OpenCode process and emits a local n
   assert.equal(event.messages.length, 1)
   assert.equal(event.messages[0].text, "")
   assert(event.messages[0].metadata.update)
+  assert.match(event.messages[0].description, /^CozyCode · v1\.1\.0 available\. \/updates · https:/)
 })
 test("first failures deliver one bounded correction with no raw output", () => {
   const state = {}

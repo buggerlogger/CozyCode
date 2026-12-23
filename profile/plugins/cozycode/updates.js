@@ -36,9 +36,13 @@ export function pickRelease(rows, channel = "preview") {
   return tag === "v" + version ? null : tag
 }
 
-export function releaseNote(tag) {
+export function releaseNote(tag, compact = false) {
   if (!newer(tag, "v" + version)) return
-  return "CozyCode " + tag + " is available. Download and install the update from " + releases + "/tag/" + tag
+  const url = releases + "/tag/" + tag
+  // Put the command before the URL so a narrow timeline still shows the action.
+  return compact
+    ? "CozyCode " + tag + " available. /updates · " + url
+    : "CozyCode " + tag + " is available. Download and install the update from " + url
 }
 
 async function save(file, data) {
@@ -62,6 +66,7 @@ export async function checkUpdates({
   now = Date.now(),
   request = globalThis.fetch,
   force = false,
+  compact = false,
   directory = join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "cozycode"),
 } = {}) {
   if (channel === "off") return { disabled: true }
@@ -72,7 +77,7 @@ export async function checkUpdates({
   } catch {}
   const age = now - prior?.time
   const ok = prior?.version === version && age >= 0 && age < 7 * 86400000
-  const cached = ok && releaseNote(prior.tag)
+  const cached = ok && releaseNote(prior.tag, compact)
   if (!force && ok && age < (prior.failed ? retry : interval))
     return { message: cached || undefined, failed: prior.failed === true }
   const headers = { accept: "application/vnd.github+json", "user-agent": "CozyCode-release-check" }
@@ -92,7 +97,7 @@ export async function checkUpdates({
     await mkdir(directory, { recursive: true, mode: 0o700 })
       .then(() => save(file, { version, time: now, tag, etag }))
       .catch(() => {})
-    return { message: releaseNote(tag) }
+    return { message: releaseNote(tag, compact) }
   } catch {
     // Short backoff for offline clients. Never extend a stale announcement indefinitely.
     await mkdir(directory, { recursive: true, mode: 0o700 })
@@ -110,7 +115,7 @@ export function updateWatcher(check = checkUpdates, executable = process.execPat
   function refresh(now) {
     if (now < due) return
     due = now + retry
-    void check()
+    void check({ compact: true })
       .then(result => {
         pending = result.message
       })

@@ -5,7 +5,7 @@ export default {
   id: "cozycode",
   setup(ctx) {
     if (/^(?:cozycode|opencode-cli)(?:\.exe)?$/i.test(basename(process.execPath))) {
-      void checkUpdates()
+      void checkUpdates({ compact: true })
         .then(({ message }) => {
           if (message) ctx.ui.toast?.show({ title: "CozyCode update", message, variant: "info", duration: 12000 })
         })

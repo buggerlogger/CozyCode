@@ -84,7 +84,7 @@ All eight CozyCode runs showed a local update or model text at least one second 
 
 ![Paired token totals for the clean profile and the catalog stress test](assets/token-summary.svg)
 
-The [measured profile](bench/README.md#measured-build) predates a fix for long skill headers and formatting changes to plan review and `/usage`. No run invoked a skill. The test uses a lookup and a verified one-line edit in synthetic projects. Each task ran once per model, profile and build. The stress profile deliberately adds unrelated personal skills. Counts include cached input and all generated tokens reported by the provider. The results depend on your model, available tools and skill catalog. They do not predict cost or speed.
+The [measured build](bench/README.md#measured-build) predates a fix for long skill headers and display changes to plan review, `/usage` and update notices. No run invoked a skill. The test uses a lookup and a verified one-line edit in synthetic projects. Each task ran once per model, profile and build. The stress profile deliberately adds unrelated personal skills. Counts include cached input and all generated tokens reported by the provider. The results depend on your model, available tools and skill catalog. They do not predict cost or speed.
 
 [Download the interactive report](https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-benchmark.html) · [All pairs and task checks](bench/RESULTS.md) · [Per-request data](bench/results.json) · [Reproduce the tests](bench/README.md)
 

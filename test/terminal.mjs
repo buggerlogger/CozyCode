@@ -61,6 +61,7 @@ try {
   }
   await expect("CozyCode update")
   await expect("v77.3.1")
+  await expect("/updates")
   await expect("Ask anything")
   for (const [command, description] of [
     ["usage", "Inspect recorded tokens"],

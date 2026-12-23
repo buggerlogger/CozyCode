@@ -112,7 +112,7 @@ The service tests use isolated temporary directories, fake credentials and loopb
 
 ### Reproduce the screenshots
 
-Give the service test an empty output directory using `COZYCODE_FORMS_DIR`. For example, on Linux run `COZYCODE_FORMS_DIR="$HOME/cozy-screens" xvfb-run -a node test/service.mjs "$cli"`. Each screen uses a local model fixture connected to the packaged service. Set `COZYCODE_LIVE_PNG` to an unused PNG path when running the desktop timeline test to capture the progress notices before the final response.
+Give the service test an empty output directory using `COZYCODE_FORMS_DIR`. For example, on Linux run `COZYCODE_FORMS_DIR="$HOME/cozy-screens" xvfb-run -a node test/service.mjs "$cli"`. Each screen uses a local model fixture connected to the packaged service. Set `COZYCODE_LIVE_PNG` to an unused PNG path when running the desktop timeline test to capture the progress notices before the final response. Append `--updates` after `--timeline` to test a fictional v77.3.1 notice alongside the progress lines and check that its text stays out of model requests.
 
 ### Optional type check
 

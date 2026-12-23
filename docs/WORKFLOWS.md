@@ -117,7 +117,7 @@ The report groups direct tools by owner where the running service exposes it. Co
 
 ## Check for an update
 
-The terminal can show a startup toast. The service adds a display-only notice to a normal progress-enabled step once a newer version is known. Short or quiet sessions may finish before the background check returns. Use `/updates` in a session or `cozycode upgrade` in a shell for an immediate check. Both leave installation to you.
+The terminal can show a startup toast. The alert puts `/updates` beside the version so you can open the download details even in a narrow window. The service adds a display-only notice to a normal progress-enabled step once a newer version is known. Short or quiet sessions may finish before the background check returns. Use `/updates` in a session or `cozycode upgrade` in a shell for an immediate check. Both leave installation to you.
 
 The default channel includes previews. Set `COZYCODE_UPDATES=stable` for stable releases only, or `COZYCODE_UPDATES=off` for no GitHub checks. `OPENCODE_DISABLE_AUTOUPDATE=1` also disables them. Restart the local service to apply environment changes.
 

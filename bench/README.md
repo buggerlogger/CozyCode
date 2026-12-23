@@ -4,7 +4,7 @@ Start with the [measured token report](RESULTS.md) or inspect the [request-level
 
 ## Measured build
 
-The 0.2.0 comparison ran the release Windows CLI with [profile revision 1ec9a8a](https://github.com/buggerlogger/CozyCode/tree/1ec9a8a831cca23c38bc0c8fe0ebfd8a07269fc0/profile/plugins/cozycode). The live runs used only read, grep, glob and edit. A later stress test exposed a limit on long Markdown skill headers. The shipped plugin reads those headers in blocks and includes later display changes to plan review and `/usage`. None of the 16 measured runs invoked the skill tool. These results describe the measured revision and exclude new verification commands, child sessions and selective summaries.
+The 0.2.0 comparison ran a Windows CLI candidate with [profile revision 1ec9a8a](https://github.com/buggerlogger/CozyCode/tree/1ec9a8a831cca23c38bc0c8fe0ebfd8a07269fc0/profile/plugins/cozycode). The live runs used only read, grep, glob and edit. A later stress test exposed a limit on long Markdown skill headers. The shipped plugin reads those headers in blocks and includes later display changes to plan review and `/usage`. Both CLIs were rebuilt with a shorter in-session update notice. Updates were disabled during the benchmark. The file hashes in `results.json` identify the measured builds. None of the 16 measured runs invoked the skill tool. These results describe the measured revision and exclude new verification commands, child sessions and selective summaries.
 
 The report checker verifies the recorded profile using Git blobs at the measured commit. Use a clone containing that commit to reproduce `--check`. The previous [0.1.0 results](https://github.com/buggerlogger/CozyCode/blob/v0.1.0/bench/RESULTS.md) remain available at their release tag.
 
