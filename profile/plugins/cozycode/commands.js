@@ -78,7 +78,7 @@ export async function commands(ctx, turns, skills, rewind) {
         choice("action", "Next step", [
           ["stay", "Reject and keep planning", "Close without implementing."],
           ["revise", "Request changes", "Send feedback to Plan."],
-          ["approve", "Approve and build", "Review or edit the plan below. Normal permissions still apply."],
+          ["approve", "Approve and build", "Review and edit before submitting. Normal permissions still apply."],
         ]),
         edit("feedback", "What should change?", "", {
           required: true,

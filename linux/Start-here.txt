@@ -1,5 +1,7 @@
 CozyCode 0.2.0 preview for Linux x64
-Based on OpenCode 2.6.6. Tested on Ubuntu 24.04.
+Based on OpenCode 2.6.6. Tested on Ubuntu 24.04 in WSL2.
+The desktop requires glibc 2.39 or newer and a graphical session.
+Use getconf GNU_LIBC_VERSION to see your glibc version.
 
 Extract the archive, open the extracted folder in a terminal and run ./install.sh
 as your regular user. No sudo, package manager or network access is required for setup.

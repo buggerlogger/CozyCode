@@ -1,6 +1,8 @@
 # Token benchmark
 
-The 2026-12-23 run compared OpenCode 2.6.6 with CozyCode 0.1.0 on Windows x64. Each pair used the same model, fixture, permissions and prompt. Both sides used a fresh session and the same generation settings. The order alternated.
+The 2026-12-23 run compared OpenCode 2.6.6 with CozyCode 0.2.0 on Windows x64. Each pair used the same model, fixture, permissions and prompt. Both sides used a fresh session and the same generation settings. The order alternated.
+
+Measured [profile revision 1ec9a8a](https://github.com/buggerlogger/CozyCode/tree/1ec9a8a831cca23c38bc0c8fe0ebfd8a07269fc0/profile/plugins/cozycode). See the [method](README.md) for differences between the benchmark and the shipped profile.
 
 ![Provider token counts by profile](../assets/token-summary.svg)
 
@@ -10,10 +12,10 @@ Change is (CozyCode − OpenCode) / OpenCode. Negative values mean fewer tokens.
 
 | Profile | Build | Pass | Requests | Input | Output | Total | Change |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Clean profile | OpenCode | 4/4 | 16 | 36,549 | 1,138 | 37,687 | — |
-| Clean profile | CozyCode | 4/4 | 15 | 31,040 | 1,020 | 32,060 | -14.9% |
-| Large personal catalog | OpenCode | 4/4 | 15 | 144,606 | 1,031 | 145,637 | — |
-| Large personal catalog | CozyCode | 4/4 | 14 | 33,506 | 992 | 34,498 | -76.3% |
+| Clean profile | OpenCode | 4/4 | 14 | 31,607 | 1,070 | 32,677 | — |
+| Clean profile | CozyCode | 4/4 | 14 | 29,354 | 1,238 | 30,592 | -6.4% |
+| Large personal catalog | OpenCode | 4/4 | 15 | 145,267 | 1,394 | 146,661 | — |
+| Large personal catalog | CozyCode | 4/4 | 16 | 38,741 | 1,185 | 39,926 | -72.8% |
 
 Each model ran each task once per build and profile. The clean profile has no added personal skills. The stress case adds 72 unrelated, synthetic skills with 28,434 characters of descriptions. The latter is a test of catalog compression. A profile with few skills will behave differently.
 
@@ -23,27 +25,27 @@ These are the summed input tokens for just the first request of each run. This s
 
 | Profile | OpenCode | CozyCode | Change |
 |---|---:|---:|---:|
-| Clean profile | 8,105 | 7,377 | -9.0% |
-| Large personal catalog | 37,654 | 8,650 | -77.0% |
+| Clean profile | 8,038 | 7,378 | -8.2% |
+| Large personal catalog | 37,654 | 8,717 | -76.8% |
 
 ## Matched pairs
 
 | Model | Profile | Task | Run | OpenCode | CozyCode | Change | Pass, stock / Cozy |
 |---|---|---|---:|---:|---:|---:|---|
-| `deepseek-v4.1-flash-fast` | clean | lookup | 1 | 6,144 | 7,920 | +28.9% | yes / yes |
-| `deepseek-v4.1-flash-fast` | clean | edit | 1 | 10,008 | 8,897 | -11.1% | yes / yes |
-| `deepseek-v4.1-flash-fast` | catalog | lookup | 1 | 28,387 | 6,880 | -75.8% | yes / yes |
-| `deepseek-v4.1-flash-fast` | catalog | edit | 1 | 39,987 | 10,375 | -74.1% | yes / yes |
-| `minimax-m3.1-flash` | clean | lookup | 1 | 11,321 | 6,217 | -45.1% | yes / yes |
-| `minimax-m3.1-flash` | clean | edit | 1 | 10,214 | 9,026 | -11.6% | yes / yes |
-| `minimax-m3.1-flash` | catalog | lookup | 1 | 37,884 | 6,946 | -81.7% | yes / yes |
-| `minimax-m3.1-flash` | catalog | edit | 1 | 39,379 | 10,297 | -73.9% | yes / yes |
+| `deepseek-v4.1-flash-fast` | clean | lookup | 1 | 6,146 | 6,122 | -0.4% | yes / yes |
+| `deepseek-v4.1-flash-fast` | clean | edit | 1 | 10,162 | 9,080 | -10.6% | yes / yes |
+| `deepseek-v4.1-flash-fast` | catalog | lookup | 1 | 28,849 | 11,685 | -59.5% | yes / yes |
+| `deepseek-v4.1-flash-fast` | catalog | edit | 1 | 40,096 | 10,640 | -73.5% | yes / yes |
+| `minimax-m3.1-flash` | clean | lookup | 1 | 6,279 | 6,122 | -2.5% | yes / yes |
+| `minimax-m3.1-flash` | clean | edit | 1 | 10,090 | 9,268 | -8.1% | yes / yes |
+| `minimax-m3.1-flash` | catalog | lookup | 1 | 38,147 | 7,173 | -81.2% | yes / yes |
+| `minimax-m3.1-flash` | catalog | edit | 1 | 39,569 | 10,428 | -73.6% | yes / yes |
 
 ## What happened before the final reply
 
 | Build | Runs | Tool calls | Tool errors | Local notices¹ | Earlier model text¹ | Either¹ | ≥1 s early¹ |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| OpenCode | 8 | 38 | 0 | 0 | 4 | 4 | 4 |
+| OpenCode | 8 | 38 | 0 | 0 | 5 | 5 | 5 |
 | CozyCode | 8 | 34 | 0 | 8 | 6 | 8 | 8 |
 
 ¹ Each feedback column counts runs. Local notices describe completed tool activity. Earlier model text is a separate response before the last one. A run can contain both. The last column counts runs where either type arrived at least one second before the final CLI text event. These are complete JSON event arrival times in the test harness. Tool cards, private reasoning and the time to the first streamed token are excluded.

@@ -4,92 +4,103 @@
 
 <h1 align="center">CozyCode</h1>
 
-<p align="center">A Windows build of OpenCode that shows progress as it works and carries less repeated text into model requests.</p>
+<p align="center">An OpenCode 2.6.6 build for Windows and Linux. Review a plan, watch work in progress and check the result before finishing.</p>
 
 <p align="center">
-  <a href="https://github.com/buggerlogger/CozyCode/releases/download/v0.1.0/CozyCode-v0.1.0-windows-x64.zip"><strong>Download for Windows x64</strong></a>
-  · <a href="bench/RESULTS.md">See the token results</a>
-  · <a href="docs/HARNESS.md">Compare the harnesses</a>
-  · <a href="docs/BUILD.md">Build from source</a>
+  <a href="https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-v0.2.0-windows-x64.zip"><strong>Windows x64 ZIP</strong></a>
+  · <a href="https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-v0.2.0-linux-x64.tar.gz"><strong>Linux x64 tar.gz</strong></a>
+  · <a href="https://github.com/buggerlogger/CozyCode/releases/tag/v0.2.0">Preview notes and checksums</a>
 </p>
 
-![CozyCode working on a two-file example before the final answer](assets/desktop.png)
+![A CozyCode desktop session showing a read, an edit and a second read before the final answer](assets/desktop.png)
 
-## Install in three steps
+## Install v0.2.0
 
-1. Download the [Windows ZIP](https://github.com/buggerlogger/CozyCode/releases/download/v0.1.0/CozyCode-v0.1.0-windows-x64.zip) and extract the whole folder. The [release](https://github.com/buggerlogger/CozyCode/releases/tag/v0.1.0) includes a SHA-256 checksum.
-2. Double-click **Install.cmd**. It verifies the bundled files and adds Desktop and Start menu shortcuts. This unsigned preview runs a local PowerShell installer as the current user. The installer uses a process-only execution policy. You can inspect [Setup.ps1](windows/Setup.ps1) before installing.
-3. Finish any active OpenCode work, quit its desktop window and open **CozyCode** from Start. Select your usual provider and model. Existing OpenCode settings and sessions carry over.
+Both unsigned archives include the terminal client, a native desktop app and a local web UI. You supply your own model provider. Provider fees and permissions apply. Save your work and quit running OpenCode and CozyCode windows and services before installing.
 
-**Shared profile.** The plug-in also loads in stock OpenCode under the same user profile. The installer leaves your provider file, project rules and history in place. If the older service is still running, finish other sessions before running `cozycode reload`. The desktop builds share a local service and session store. Open one desktop at a time.
+### Windows x64
 
-### Terminal and browser
+1. Download the [Windows ZIP](https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-v0.2.0-windows-x64.zip) and extract the entire folder.
+2. Double-click **Install.cmd**. It runs the [per-user PowerShell installer](windows/Setup.ps1), checks the package and creates Desktop and Start shortcuts. No administrator rights are needed.
+3. Open **CozyCode** from Start or run `cozycode --standalone` in a new terminal.
 
-Open a new terminal in a project and try one of these commands.
+**Upgrading from v0.1.0** works through the same installer. The first upgrade requires a manual download. Setup verifies existing files and preserves your settings, sessions and PATH. If you customized an installed file, save it elsewhere and restore the original before upgrading.
 
-```powershell
-cozycode --version
-cozycode --standalone
-cozycode serve
+### Linux x64
+
+Download the [Linux archive](https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-v0.2.0-linux-x64.tar.gz) and the matching [checksum](https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-v0.2.0-linux-x64.tar.gz.sha256) into the same directory. This x86-64 build targets glibc Linux. **The desktop requires glibc 2.39 or newer** and a graphical session. Check with `getconf GNU_LIBC_VERSION`. We tested on Ubuntu 24.04 under WSL2 with a virtual display.
+
+```bash
+sha256sum -c CozyCode-v0.2.0-linux-x64.tar.gz.sha256 &&
+tar -xzf CozyCode-v0.2.0-linux-x64.tar.gz &&
+cd CozyCode-v0.2.0-linux-x64 &&
+./install.sh
 ```
 
-The first prints `cozycode v2.6.6`, the compatible upstream version for CozyCode 0.1.0. The second starts the terminal UI with a fresh local server. The third prints the local browser URL. Enter `/cozycode` for help.
+Launch **CozyCode** from the applications menu or use `~/.local/bin/cozycode --standalone`. The [installer](linux/install.sh) adds `cozycode` and `cozycode-desktop` under `~/.local/bin` without changing shell startup files. Use your regular account. No sudo is required.
 
-Use the **CozyCode** agent for changes and **Plan** for exploration. For example, ask the agent to find where the timeout is defined, change it to 20 seconds and run the relevant test.
+**Shared profile on both platforms.** Existing OpenCode providers and sessions carry over. Stock OpenCode also loads the plugin under the same profile. Open one desktop at a time. Use `cozycode serve` for the web client and open the printed local address. The CLI reports `cozycode v2.6.6` for compatibility with the upstream service. `cozycode upgrade` reports the distribution version and checks GitHub.
 
-## What changes
+## Try it
 
-| Where | Stock OpenCode 2.6.6 | CozyCode |
-|---|---|---|
-| During work | Model commentary and tool activity | Short local summaries after tool batches, plus a prompt to explain important findings before editing |
-| One-off scripts | The model chooses between direct tools, shell and file writes | Extra checks for likely disposable helpers and attempts to use a file that was never written |
-| Repeated reads | Tool results travel with the conversation | Compares exact large repeats in the same turn. The original remains in the transcript |
-| Long skill lists | Visible skill descriptions enter context | Keeps relevant details, lists IDs or provides on-demand search for a large personal catalog |
-| Tool context | Standard tool guidance and signatures | Shorter descriptions for recognized tools and on-demand lookup of some management signatures |
-| Updates | Upstream distribution channels | Manual CozyCode releases to keep the patch in place |
+Start in your project. Choose a provider, then enter a task such as `/plan Find why the timeout test fails and propose a minimal fix`. You can reject the plan, request changes or edit and approve it. Approval starts implementation in the same conversation. Normal permission prompts still apply.
 
-The model still chooses the tools. Existing permissions apply. For a script you want to keep, ask for the file by name. The helper detector is a heuristic and cannot prevent every unnecessary file.
+| In a session | What it does |
+|---|---|
+| `/plan [task]` | Enter Plan or review the latest proposal. Approve an edited plan to start Build. |
+| `/verify` | Inspect the [optional completion check](docs/WORKFLOWS.md#completion-checks) for this project. |
+| `/skill-settings [filter]` | Sort skills by estimated listing cost and change which ones the model sees. |
+| `/rewind` | Summarize before, from or after a selected turn. Restore the original context at any time while the messages are available. |
+| `/usage` | See recorded session and child usage alongside estimates for skill, plugin, MCP and tool text. |
+| `/updates` | Check for a newer CozyCode release. |
+| `/cozycode` | Open the built-in help. |
 
-### Progress you can see
+See [plan review on Linux](docs/WORKFLOWS.md#review-a-plan) and the [usage report on Windows](docs/WORKFLOWS.md#read-the-token-report). The [workflow guide](docs/WORKFLOWS.md) also includes setup examples for verification and isolated skills. The [harness comparison](docs/HARNESS.md) explains the differences from stock OpenCode and the Claude Code features that inspired this release.
 
-A two-file edit can produce these updates before the final reply.
+## What changes during a task
 
-```text
-CozyCode · Read routes.ts and endpoints.md.
-CozyCode · Applied an edit.
-CozyCode · Read routes.ts after the edit.
-```
+- **Earlier feedback.** The first failed tool call can trigger focused recovery guidance. For example, a failed edit tells the model to reread the affected lines. Repeated failures get a separate reminder to change approach.
+- **Visible progress.** A batch can produce a local status line such as `CozyCode · Read routes.ts and endpoints.md.` before the next step. No extra model request is needed. Ask for “only the answer” to skip progress. Plain CLI notices go to stderr. JSON mode emits `progress` events.
+- **Less repeated text.** Large, identical reads within one turn can use a short reference in model input. The original stays in the transcript. Large personal skill lists can use on-demand search.
+- **Fewer disposable scripts.** The plugin checks proposed helper writes and remembers when a file was skipped. Name scripts explicitly when you want to keep them. The heuristic cannot prevent every unnecessary write.
+- **Checks and isolation.** A configured test can block closing a task or finishing a turn. Markdown skills with `context: fork` run in a child conversation and return the final summary.
 
-These are local status lines. They need no extra model request. Plain CLI progress goes to stderr. JSON mode emits `progress` events. Ask for “only the answer” to suppress local updates or set `COZYCODE_PROGRESS=off` before starting the local service. The [harness guide](docs/HARNESS.md) covers grouping, privacy, English and Arabic feedback and the limits of each change.
+## Release notices
+
+By default, the client checks [public GitHub releases](https://github.com/buggerlogger/CozyCode/releases) in the background. A newer version triggers a notice with the download link. The client never installs or executes a download. The check sends no prompt, project path, API key or installation ID. GitHub receives a normal HTTPS request. Successful checks are cached locally for six hours.
+
+Set `COZYCODE_UPDATES=stable` to skip previews or `COZYCODE_UPDATES=off` to disable checks. Restart the client and its service after changing the environment. Already installed v0.1.0 clients need the manual upgrade above to receive future notices.
 
 ## Token benchmark
 
-CozyCode used **14.9% fewer tokens on a clean profile** (32,060 vs 37,687) and **76.3% fewer with 72 extra skills** (34,498 vs 145,637). The comparison used DeepSeek and MiniMax with provider-reported usage. Both builds passed all eight tasks.
+Both builds passed all eight trials using DeepSeek and MiniMax through the same provider. The 0.2.0 candidate used fewer tokens in all eight pairs, with a 24-token difference in the closest pair.
 
-CozyCode used fewer tokens in seven of eight pairs. The clean DeepSeek lookup was the exception. CozyCode made one extra request and used 7,920 tokens against OpenCode’s 6,144, an increase of 28.9%.
+| Profile | OpenCode 2.6.6 | CozyCode 0.2.0 candidate | Fewer tokens |
+|---|---:|---:|---:|
+| Clean | 32,677 | 30,592 | **6.4%** |
+| 72 unrelated skills | 146,661 | 39,926 | **72.8%** |
 
-All eight CozyCode runs showed a local update or model text at least one second before the final CLI text event. Four of eight OpenCode runs did. Tool icons alone did not count.
+All eight CozyCode runs showed a local update or model text at least one second before the final CLI text event. Five of eight OpenCode runs did. Tool icons alone did not count.
 
 ![Paired token totals for the clean profile and the catalog stress test](assets/token-summary.svg)
 
-The test uses a lookup and a verified one-line edit in synthetic projects. Each task ran once per model, profile and build. The stress profile deliberately adds unrelated personal skills. Counts include cached input and all generated tokens reported by the provider. The results depend on your model, available tools and skill catalog. They do not predict cost or speed.
+The [measured profile](bench/README.md#measured-build) predates a fix for long skill headers and formatting changes to plan review and `/usage`. No run invoked a skill. The test uses a lookup and a verified one-line edit in synthetic projects. Each task ran once per model, profile and build. The stress profile deliberately adds unrelated personal skills. Counts include cached input and all generated tokens reported by the provider. The results depend on your model, available tools and skill catalog. They do not predict cost or speed.
 
-[Download the interactive report](https://github.com/buggerlogger/CozyCode/releases/download/v0.1.0/CozyCode-benchmark.html) · [All pairs and task checks](bench/RESULTS.md) · [Per-request data](bench/results.json) · [Reproduce the tests](bench/README.md)
+[Download the interactive report](https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-benchmark.html) · [All pairs and task checks](bench/RESULTS.md) · [Per-request data](bench/results.json) · [Reproduce the tests](bench/README.md)
 
-## Quick fixes
+## Verify or remove
 
-- **Only tool icons appear.** Select the CozyCode agent and the Compact view. Quiet and Messages Only hide progress. A short answer without tools may have no intermediate step.
-- **The old app name still appears.** Quit the previous desktop after saving your work, then open CozyCode from Start. Try `cozycode --standalone` to confirm the new terminal build is available.
-- **The installer stops on an existing file.** It protects modified files. Back up your changes and resolve the reported conflict before trying again.
-- **No model is selected.** Connect your own provider in the app. Keep the credential in your private configuration. Never paste it into an issue or a benchmark report.
+Close the desktop app and local service first. The installers refuse to remove modified files. Your provider settings and session history remain in place.
 
-## Manage or remove
+| Platform | Verify | Remove |
+|---|---|---|
+| Windows | Run `powershell.exe -NoProfile -File .\Setup.ps1 -Mode Verify` from the extracted folder | Run **Uninstall.cmd** in that folder or under `%LOCALAPPDATA%\Programs\CozyCode` |
+| Linux | `~/.local/opt/cozycode/install.sh --verify` | `~/.local/opt/cozycode/install.sh --uninstall` |
 
-- **Verify files** with `powershell.exe -NoProfile -File .\Setup.ps1 -Mode Verify` from the extracted folder.
-- **Uninstall** by quitting the app and its local service, then double-clicking **Uninstall.cmd** in the release folder or `%LOCALAPPDATA%\Programs\CozyCode`. The uninstaller checks file hashes and stops on modified files.
-- **Plug-in only** for a compatible OpenCode 2.6.6 setup. Copy [profile/plugins/cozycode](profile/plugins/cozycode) into your OpenCode `plugins` directory as a new `cozycode` folder, then restart the service. Remove that folder to undo a manual install. The full build supplies the branding, Compact timeline change and CLI progress events.
-- **Install locations** include `%LOCALAPPDATA%\Programs\CozyCode`, `%USERPROFILE%\.local\bin\cozycode.exe` and the OpenCode configuration directory. The installer adds the bin directory to the user PATH only if needed. `Setup.ps1 -NoPath` skips that step. Redirections outside your Windows profile and linked install directories are unsupported in this preview.
+Windows installs the CLI under `%USERPROFILE%\.local\bin` and adds that folder to your user PATH only if needed. `Setup.ps1 -NoPath` skips that step. Both installers put the plugin under the OpenCode configuration folder. Linked destinations and directories outside your home are unsupported.
 
-## Credits
+## Build and credits
 
-CozyCode is an independent [MIT-licensed](LICENSE) customization of [OpenCode](https://github.com/anomalyco/opencode/tree/bd15a6c20e7fc1af357e209f5627f184e644c40c). The workflow draws on the [public Claude Code documentation](https://code.claude.com/docs/en/how-claude-code-works). No Anthropic runtime, model access or API credentials are included. Provider charges may apply.
+See [build and test instructions](docs/BUILD.md) for the pinned source, patch, prerequisites and local checks. You can also copy [the profile plugin](profile/plugins/cozycode) into a new `plugins/cozycode` folder in an existing OpenCode 2.6.6 profile. The compiled distribution supplies the branded clients, CLI progress events and tool-owner metadata used by the usage report.
+
+CozyCode is an independent [MIT-licensed](LICENSE) customization of [OpenCode](https://github.com/anomalyco/opencode/tree/bd15a6c20e7fc1af357e209f5627f184e644c40c). Its workflow draws on [public Claude Code documentation](https://code.claude.com/docs/en/how-claude-code-works). No Anthropic runtime, model access or credentials are included.

@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import * as fs from "node:fs"
 import { fileURLToPath } from "node:url"
 import path from "node:path"
+import { execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { suites, tasks, skills } from "./fixtures.mjs"
 
 const variants = ["stock", "cozy"]
@@ -16,6 +18,8 @@ const code = value => String.fromCharCode(96) + value + String.fromCharCode(96)
 
 function validate(data) {
   assert.equal(data.format, 1)
+  if (data.cozyVersion !== undefined) assert.match(data.cozyVersion, /^\d+\.\d+\.\d+$/)
+  if (data.profileCommit !== undefined) assert.match(data.profileCommit, /^[0-9a-f]{40}$/)
   assert.equal(data.personalSkills, skills("catalog").length)
   assert.equal(data.descriptionCharacters, sum(skills("catalog"), s => s.description.length))
   assert(Number.isInteger(data.repeats) && data.repeats > 0)
@@ -79,8 +83,12 @@ export function report(data) {
   const text = [
     "# Token benchmark",
     "",
-    "The " + data.date + " run compared OpenCode 2.6.6 with CozyCode 0.1.0 on Windows x64. Each pair used the same model, fixture, permissions and prompt. Both sides used a fresh session and the same generation settings. The order alternated.",
+    "The " + data.date + " run compared OpenCode 2.6.6 with CozyCode " + (data.cozyVersion || "0.1.0") + " on Windows x64. Each pair used the same model, fixture, permissions and prompt. Both sides used a fresh session and the same generation settings. The order alternated.",
     "",
+    ...(data.profileCommit ? [
+      "Measured [profile revision " + data.profileCommit.slice(0,7) + "](https://github.com/buggerlogger/CozyCode/tree/" + data.profileCommit + "/profile/plugins/cozycode). See the [method](README.md) for differences between the benchmark and the shipped profile.",
+      "",
+    ] : []),
     "![Provider token counts by profile](../assets/token-summary.svg)",
     "",
     "## Results by profile",
@@ -165,10 +173,29 @@ export function chart(data) {
   return svg.join("\n")
 }
 
+// Pin old measurements to their actual Git blobs. A later profile edit must
+// never be credited with the results of a different build.
+function committedProfileHash(revision) {
+  assert.match(revision, /^[0-9a-f]{40}$/)
+  const root = fileURLToPath(new URL("../", import.meta.url))
+  const git = (...args) => execFileSync("git", args, {cwd: root, windowsHide: true})
+  const prefix = "profile/plugins/cozycode/"
+  const files = git("ls-tree","-rz","--name-only",revision,"--",prefix)
+    .toString("utf8").split("\0").filter(Boolean).sort()
+  assert(files.length > 0, "Benchmark profile missing. Use a clone with history.")
+  const hash = createHash("sha256")
+  for (const file of files) {
+    assert(file.startsWith(prefix))
+    const digest = createHash("sha256").update(git("cat-file","blob",revision+":"+file)).digest("hex")
+    hash.update(digest + "  " + file.slice(prefix.length) + "\n")
+  }
+  return hash.digest("hex")
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const data = JSON.parse(fs.readFileSync(new URL("results.json", import.meta.url), "utf8"))
   const { profileHash } = await import("./run.mjs")
-  assert.equal(profileHash(), data.profileSHA256, "The current plug-in differs from the one used for this run")
+  assert.equal(data.profileCommit ? committedProfileHash(data.profileCommit) : profileHash(), data.profileSHA256, "The measured plugin fingerprint changed")
   for (const [file, source] of [["RESULTS.md", report(data)], ["../assets/token-summary.svg", chart(data)]]) {
     const url = new URL(file, import.meta.url)
     if (process.argv.includes("--check")) assert.equal(fs.readFileSync(url, "utf8").replaceAll("\r\n", "\n"), source)

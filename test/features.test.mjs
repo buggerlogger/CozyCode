@@ -450,3 +450,13 @@ test("nested results get one cost per Code Mode batch even with multiple sources
     "tool",
   )
 })
+
+test("long descriptions do not prevent ordinary or forked skill invocation", async t => {
+  const dir = await scratch(t)
+  const path = join(dir, "SKILL.md")
+  const header = "---\nname: review\ndescription: " + "large ".repeat(9000) + "\n"
+  await writeFile(path, header + "---\nOrdinary instructions\ncontext: fork\n")
+  assert.equal(await routedAgent({ skill: { path } }), undefined)
+  await writeFile(path, header + "context: fork\nagent: explore\n---\nRun separately")
+  assert.equal(await routedAgent({ skill: { path } }), "explore")
+})

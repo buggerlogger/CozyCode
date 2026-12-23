@@ -13,10 +13,10 @@
     },
     "cozy": {
       "version": "cozycode v2.6.6",
-      "sha256": "23fee12d56e2d5ad2c26e52c3ba0da396f7e56980913fb7ed1624c021d22b547"
+      "sha256": "1f05f98427e998355b642f15e9026b691561b86e43fd0f5fc43be3c506caca41"
     }
   },
-  "profileSHA256": "d39886d521fbf2fbe4c2c86c9c08c3703b787d1566f665d2a1f0ac15054c2fb6",
+  "profileSHA256": "b7d8805dbf6cf840c2a892639eef36aecea0ecb2f53227794a4b7f2701b5470f",
   "maxSteps": 7,
   "temperature": 0,
   "maxTokens": 1024,
@@ -34,33 +34,33 @@
       "calls": [
         {
           "input": 1725,
-          "output": 89,
-          "total": 1814,
+          "output": 86,
+          "total": 1811,
           "cached": null,
-          "reasoning": 6,
+          "reasoning": 19,
           "bytes": 6645,
-          "ms": 2297
+          "ms": 1742
         },
         {
-          "input": 1946,
-          "output": 137,
-          "total": 2083,
+          "input": 1943,
+          "output": 146,
+          "total": 2089,
           "cached": 1664,
-          "reasoning": 9,
-          "bytes": 7520,
-          "ms": 1511
+          "reasoning": 18,
+          "bytes": 7572,
+          "ms": 1408
         },
         {
-          "input": 2213,
-          "output": 34,
-          "total": 2247,
+          "input": 2219,
+          "output": 27,
+          "total": 2246,
           "cached": 2048,
           "reasoning": null,
-          "bytes": 8688,
-          "ms": 1475
+          "bytes": 8785,
+          "ms": 1255
         }
       ],
-      "wallMs": 9209,
+      "wallMs": 8021,
       "pass": true,
       "checks": {
         "files": true,
@@ -68,8 +68,8 @@
         "sequence": true
       },
       "tools": [
-        "glob",
         "grep",
+        "glob",
         "read",
         "read",
         "read"
@@ -78,7 +78,7 @@
       "noticesBeforeFinal": 0,
       "modelTextBeforeFinal": false,
       "firstUpdateMs": null,
-      "finalTextMs": 8700
+      "finalTextMs": 7607
     },
     {
       "repeat": 1,
@@ -89,42 +89,33 @@
       "calls": [
         {
           "input": 1636,
-          "output": 59,
-          "total": 1695,
+          "output": 142,
+          "total": 1778,
           "cached": null,
-          "reasoning": 20,
+          "reasoning": 30,
           "bytes": 6185,
-          "ms": 4055
+          "ms": 1838
         },
         {
-          "input": 1779,
-          "output": 140,
-          "total": 1919,
+          "input": 1886,
+          "output": 173,
+          "total": 2059,
           "cached": 1600,
-          "reasoning": 21,
-          "bytes": 6786,
-          "ms": 2253
+          "reasoning": 45,
+          "bytes": 7158,
+          "ms": 1887
         },
         {
-          "input": 2065,
-          "output": 58,
-          "total": 2123,
-          "cached": 1728,
-          "reasoning": 11,
-          "bytes": 8022,
-          "ms": 1245
-        },
-        {
-          "input": 2159,
-          "output": 24,
-          "total": 2183,
+          "input": 2189,
+          "output": 96,
+          "total": 2285,
           "cached": 2048,
-          "reasoning": null,
-          "bytes": 8480,
-          "ms": 1443
+          "reasoning": 64,
+          "bytes": 8481,
+          "ms": 2821
         }
       ],
-      "wallMs": 13017,
+      "wallMs": 10446,
       "pass": true,
       "checks": {
         "files": true,
@@ -132,17 +123,17 @@
         "sequence": true
       },
       "tools": [
+        "read",
         "grep",
         "read",
         "read",
-        "glob",
         "read"
       ],
       "toolErrors": 0,
-      "noticesBeforeFinal": 3,
+      "noticesBeforeFinal": 2,
       "modelTextBeforeFinal": false,
-      "firstUpdateMs": 6944,
-      "finalTextMs": 12176
+      "firstUpdateMs": 5112,
+      "finalTextMs": 9928
     },
     {
       "repeat": 1,
@@ -153,42 +144,42 @@
       "calls": [
         {
           "input": 1913,
-          "output": 79,
-          "total": 1992,
+          "output": 78,
+          "total": 1991,
           "cached": null,
           "reasoning": null,
           "bytes": 7388,
-          "ms": 1597
+          "ms": 1449
         },
         {
-          "input": 2091,
-          "output": 134,
-          "total": 2225,
+          "input": 2090,
+          "output": 194,
+          "total": 2284,
           "cached": 1856,
-          "reasoning": 13,
-          "bytes": 8171,
-          "ms": 1543
+          "reasoning": 74,
+          "bytes": 8165,
+          "ms": 2350
         },
         {
-          "input": 2244,
-          "output": 41,
-          "total": 2285,
+          "input": 2303,
+          "output": 46,
+          "total": 2349,
           "cached": 2048,
           "reasoning": null,
-          "bytes": 8784,
-          "ms": 1503
+          "bytes": 9033,
+          "ms": 1477
         },
         {
-          "input": 2332,
-          "output": 63,
-          "total": 2395,
-          "cached": 2240,
+          "input": 2396,
+          "output": 60,
+          "total": 2456,
+          "cached": null,
           "reasoning": null,
-          "bytes": 9187,
-          "ms": 1646
+          "bytes": 9461,
+          "ms": 27905
         }
       ],
-      "wallMs": 9515,
+      "wallMs": 37007,
       "pass": true,
       "checks": {
         "files": true,
@@ -204,8 +195,8 @@
       "toolErrors": 0,
       "noticesBeforeFinal": 3,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 4018,
-      "finalTextMs": 9070
+      "firstUpdateMs": 4469,
+      "finalTextMs": 36510
     },
     {
       "repeat": 1,
@@ -216,42 +207,42 @@
       "calls": [
         {
           "input": 2188,
-          "output": 72,
-          "total": 2260,
+          "output": 78,
+          "total": 2266,
           "cached": null,
           "reasoning": null,
           "bytes": 8672,
-          "ms": 28023
+          "ms": 4667
         },
         {
-          "input": 2359,
-          "output": 140,
-          "total": 2499,
+          "input": 2365,
+          "output": 170,
+          "total": 2535,
           "cached": 2176,
-          "reasoning": 48,
-          "bytes": 9424,
-          "ms": 2152
+          "reasoning": 78,
+          "bytes": 9449,
+          "ms": 1876
         },
         {
-          "input": 2518,
+          "input": 2554,
           "output": 41,
-          "total": 2559,
+          "total": 2595,
           "cached": 2304,
           "reasoning": null,
-          "bytes": 10056,
-          "ms": 1289
+          "bytes": 10197,
+          "ms": 1290
         },
         {
-          "input": 2606,
-          "output": 84,
-          "total": 2690,
+          "input": 2642,
+          "output": 124,
+          "total": 2766,
           "cached": 2496,
-          "reasoning": 44,
-          "bytes": 10459,
-          "ms": 1583
+          "reasoning": 56,
+          "bytes": 10600,
+          "ms": 1656
         }
       ],
-      "wallMs": 35760,
+      "wallMs": 12623,
       "pass": true,
       "checks": {
         "files": true,
@@ -266,9 +257,9 @@
       ],
       "toolErrors": 0,
       "noticesBeforeFinal": 0,
-      "modelTextBeforeFinal": false,
-      "firstUpdateMs": null,
-      "finalTextMs": 35282
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 6972,
+      "finalTextMs": 12134
     },
     {
       "repeat": 1,
@@ -279,33 +270,51 @@
       "calls": [
         {
           "input": 1989,
-          "output": 66,
-          "total": 2055,
+          "output": 54,
+          "total": 2043,
           "cached": null,
           "reasoning": null,
           "bytes": 7710,
-          "ms": 6345
+          "ms": 1547
         },
         {
-          "input": 2187,
-          "output": 138,
-          "total": 2325,
-          "cached": 2048,
-          "reasoning": 10,
-          "bytes": 8556,
-          "ms": 2107
-        },
-        {
-          "input": 2455,
-          "output": 45,
-          "total": 2500,
-          "cached": 2176,
+          "input": 2128,
+          "output": 91,
+          "total": 2219,
+          "cached": 1984,
           "reasoning": null,
-          "bytes": 9721,
-          "ms": 1743
+          "bytes": 8233,
+          "ms": 1338
+        },
+        {
+          "input": 2317,
+          "output": 69,
+          "total": 2386,
+          "cached": 2112,
+          "reasoning": 30,
+          "bytes": 9041,
+          "ms": 2064
+        },
+        {
+          "input": 2437,
+          "output": 48,
+          "total": 2485,
+          "cached": 2304,
+          "reasoning": null,
+          "bytes": 9610,
+          "ms": 1217
+        },
+        {
+          "input": 2520,
+          "output": 32,
+          "total": 2552,
+          "cached": 2432,
+          "reasoning": null,
+          "bytes": 10019,
+          "ms": 1154
         }
       ],
-      "wallMs": 15460,
+      "wallMs": 12041,
       "pass": true,
       "checks": {
         "files": true,
@@ -313,17 +322,17 @@
         "sequence": true
       },
       "tools": [
-        "glob",
         "grep",
         "read",
         "read",
+        "glob",
         "read"
       ],
       "toolErrors": 0,
-      "noticesBeforeFinal": 2,
+      "noticesBeforeFinal": 4,
       "modelTextBeforeFinal": false,
-      "firstUpdateMs": 10479,
-      "finalTextMs": 14590
+      "firstUpdateMs": 5454,
+      "finalTextMs": 11528
     },
     {
       "repeat": 1,
@@ -334,33 +343,33 @@
       "calls": [
         {
           "input": 9201,
-          "output": 79,
-          "total": 9280,
+          "output": 116,
+          "total": 9317,
           "cached": null,
-          "reasoning": 6,
+          "reasoning": 20,
           "bytes": 44139,
-          "ms": 3547
+          "ms": 2045
         },
         {
-          "input": 9355,
-          "output": 127,
-          "total": 9482,
+          "input": 9425,
+          "output": 224,
+          "total": 9649,
           "cached": 9216,
-          "reasoning": null,
-          "bytes": 44855,
-          "ms": 1882
+          "reasoning": 25,
+          "bytes": 45065,
+          "ms": 2559
         },
         {
-          "input": 9613,
-          "output": 12,
-          "total": 9625,
-          "cached": 9344,
-          "reasoning": null,
-          "bytes": 45998,
-          "ms": 1912
+          "input": 9822,
+          "output": 61,
+          "total": 9883,
+          "cached": 9408,
+          "reasoning": 29,
+          "bytes": 46860,
+          "ms": 2008
         }
       ],
-      "wallMs": 12416,
+      "wallMs": 10709,
       "pass": true,
       "checks": {
         "files": true,
@@ -369,7 +378,9 @@
       },
       "tools": [
         "read",
-        "glob",
+        "grep",
+        "read",
+        "read",
         "read",
         "read",
         "read"
@@ -378,7 +389,7 @@
       "noticesBeforeFinal": 0,
       "modelTextBeforeFinal": false,
       "firstUpdateMs": null,
-      "finalTextMs": 11798
+      "finalTextMs": 9721
     },
     {
       "repeat": 1,
@@ -389,42 +400,42 @@
       "calls": [
         {
           "input": 9664,
-          "output": 78,
-          "total": 9742,
+          "output": 72,
+          "total": 9736,
           "cached": null,
           "reasoning": null,
           "bytes": 46166,
-          "ms": 2271
+          "ms": 6947
         },
         {
-          "input": 9841,
+          "input": 9835,
           "output": 146,
-          "total": 9987,
+          "total": 9981,
           "cached": 9664,
           "reasoning": 54,
-          "bytes": 46943,
-          "ms": 2385
+          "bytes": 46918,
+          "ms": 2491
         },
         {
-          "input": 10006,
-          "output": 79,
-          "total": 10085,
+          "input": 10000,
+          "output": 105,
+          "total": 10105,
           "cached": 9792,
-          "reasoning": 38,
-          "bytes": 47608,
-          "ms": 2052
+          "reasoning": 64,
+          "bytes": 47562,
+          "ms": 2018
         },
         {
-          "input": 10132,
-          "output": 41,
-          "total": 10173,
+          "input": 10152,
+          "output": 122,
+          "total": 10274,
           "cached": 9984,
-          "reasoning": null,
-          "bytes": 48187,
-          "ms": 1869
+          "reasoning": 55,
+          "bytes": 48248,
+          "ms": 2196
         }
       ],
-      "wallMs": 13981,
+      "wallMs": 17694,
       "pass": true,
       "checks": {
         "files": true,
@@ -439,9 +450,9 @@
       ],
       "toolErrors": 0,
       "noticesBeforeFinal": 0,
-      "modelTextBeforeFinal": true,
-      "firstUpdateMs": 6554,
-      "finalTextMs": 13208
+      "modelTextBeforeFinal": false,
+      "firstUpdateMs": null,
+      "finalTextMs": 17083
     },
     {
       "repeat": 1,
@@ -452,42 +463,42 @@
       "calls": [
         {
           "input": 2266,
-          "output": 78,
-          "total": 2344,
+          "output": 84,
+          "total": 2350,
           "cached": null,
           "reasoning": null,
           "bytes": 8913,
-          "ms": 1499
+          "ms": 1699
         },
         {
-          "input": 2443,
-          "output": 166,
-          "total": 2609,
+          "input": 2450,
+          "output": 233,
+          "total": 2683,
           "cached": 2240,
-          "reasoning": 59,
-          "bytes": 9690,
-          "ms": 1772
+          "reasoning": 114,
+          "bytes": 9732,
+          "ms": 2367
         },
         {
-          "input": 2628,
+          "input": 2702,
           "output": 41,
-          "total": 2669,
-          "cached": 2432,
+          "total": 2743,
+          "cached": 2560,
           "reasoning": null,
-          "bytes": 10433,
-          "ms": 1285
+          "bytes": 10766,
+          "ms": 1386
         },
         {
-          "input": 2716,
-          "output": 37,
-          "total": 2753,
-          "cached": 2624,
-          "reasoning": null,
-          "bytes": 10836,
-          "ms": 1195
+          "input": 2790,
+          "output": 74,
+          "total": 2864,
+          "cached": 2688,
+          "reasoning": 38,
+          "bytes": 11169,
+          "ms": 1572
         }
       ],
-      "wallMs": 9952,
+      "wallMs": 14137,
       "pass": true,
       "checks": {
         "files": true,
@@ -503,8 +514,8 @@
       "toolErrors": 0,
       "noticesBeforeFinal": 3,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 4359,
-      "finalTextMs": 9057
+      "firstUpdateMs": 7863,
+      "finalTextMs": 13546
     },
     {
       "repeat": 1,
@@ -514,34 +525,34 @@
       "model": "minimax-m3.1-flash",
       "calls": [
         {
-          "input": 1812,
-          "output": 76,
-          "total": 1888,
-          "cached": 235,
+          "input": 1746,
+          "output": 105,
+          "total": 1851,
+          "cached": null,
           "reasoning": null,
           "bytes": 6167,
-          "ms": 3288
+          "ms": 3890
         },
         {
-          "input": 2017,
-          "output": 75,
-          "total": 2092,
-          "cached": 1870,
-          "reasoning": 7,
-          "bytes": 7066,
-          "ms": 2539
+          "input": 1979,
+          "output": 83,
+          "total": 2062,
+          "cached": 1536,
+          "reasoning": 15,
+          "bytes": 7142,
+          "ms": 3677
         },
         {
-          "input": 2179,
-          "output": 58,
-          "total": 2237,
-          "cached": 2075,
+          "input": 2149,
+          "output": 60,
+          "total": 2209,
+          "cached": 2048,
           "reasoning": null,
-          "bytes": 7868,
-          "ms": 2521
+          "bytes": 7979,
+          "ms": 4022
         }
       ],
-      "wallMs": 12431,
+      "wallMs": 16313,
       "pass": true,
       "checks": {
         "files": true,
@@ -549,16 +560,16 @@
         "sequence": true
       },
       "tools": [
-        "glob",
         "grep",
+        "glob",
         "read",
         "read"
       ],
       "toolErrors": 0,
       "noticesBeforeFinal": 2,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 6741,
-      "finalTextMs": 12046
+      "firstUpdateMs": 7277,
+      "finalTextMs": 15529
     },
     {
       "repeat": 1,
@@ -569,51 +580,33 @@
       "calls": [
         {
           "input": 1836,
-          "output": 78,
-          "total": 1914,
+          "output": 79,
+          "total": 1915,
           "cached": 768,
           "reasoning": null,
           "bytes": 6627,
-          "ms": 2042
+          "ms": 2934
         },
         {
-          "input": 2031,
-          "output": 69,
-          "total": 2100,
-          "cached": 1792,
+          "input": 2044,
+          "output": 67,
+          "total": 2111,
+          "cached": 1856,
           "reasoning": null,
-          "bytes": 7495,
-          "ms": 2282
+          "bytes": 7526,
+          "ms": 1972
         },
         {
-          "input": 2196,
-          "output": 92,
-          "total": 2288,
+          "input": 2200,
+          "output": 53,
+          "total": 2253,
           "cached": 2048,
-          "reasoning": 27,
-          "bytes": 8256,
-          "ms": 3910
-        },
-        {
-          "input": 2415,
-          "output": 36,
-          "total": 2451,
-          "cached": 2240,
           "reasoning": null,
-          "bytes": 9248,
-          "ms": 2248
-        },
-        {
-          "input": 2491,
-          "output": 77,
-          "total": 2568,
-          "cached": 2432,
-          "reasoning": null,
-          "bytes": 9622,
-          "ms": 2015
+          "bytes": 8265,
+          "ms": 2822
         }
       ],
-      "wallMs": 15859,
+      "wallMs": 21124,
       "pass": true,
       "checks": {
         "files": true,
@@ -624,16 +617,13 @@
         "grep",
         "glob",
         "read",
-        "read",
-        "glob",
-        "grep",
         "read"
       ],
       "toolErrors": 0,
       "noticesBeforeFinal": 0,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 4223,
-      "finalTextMs": 15170
+      "firstUpdateMs": 14984,
+      "finalTextMs": 20158
     },
     {
       "repeat": 1,
@@ -643,43 +633,43 @@
       "model": "minimax-m3.1-flash",
       "calls": [
         {
-          "input": 2356,
+          "input": 2289,
           "output": 58,
-          "total": 2414,
-          "cached": 235,
+          "total": 2347,
+          "cached": 254,
           "reasoning": null,
           "bytes": 8654,
-          "ms": 2473
+          "ms": 1742
         },
         {
-          "input": 2513,
+          "input": 2446,
           "output": 68,
-          "total": 2581,
-          "cached": 2414,
+          "total": 2514,
+          "cached": 2348,
           "reasoning": null,
           "bytes": 9384,
-          "ms": 2035
+          "ms": 1800
         },
         {
           "input": 2538,
           "output": 29,
           "total": 2567,
-          "cached": 384,
+          "cached": 2505,
           "reasoning": null,
           "bytes": 9792,
-          "ms": 13614
+          "ms": 1974
         },
         {
           "input": 2618,
-          "output": 34,
-          "total": 2652,
-          "cached": 2560,
+          "output": 44,
+          "total": 2662,
+          "cached": 2597,
           "reasoning": null,
           "bytes": 10160,
-          "ms": 1989
+          "ms": 1962
         }
       ],
-      "wallMs": 24746,
+      "wallMs": 11771,
       "pass": true,
       "checks": {
         "files": true,
@@ -695,8 +685,8 @@
       "toolErrors": 0,
       "noticesBeforeFinal": 0,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 6316,
-      "finalTextMs": 24293
+      "firstUpdateMs": 4551,
+      "finalTextMs": 10816
     },
     {
       "repeat": 1,
@@ -706,43 +696,43 @@
       "model": "minimax-m3.1-flash",
       "calls": [
         {
-          "input": 2016,
+          "input": 2083,
           "output": 58,
-          "total": 2074,
-          "cached": 128,
+          "total": 2141,
+          "cached": 254,
           "reasoning": null,
           "bytes": 7370,
-          "ms": 2189
+          "ms": 2289
         },
         {
-          "input": 2173,
-          "output": 77,
-          "total": 2250,
-          "cached": 2048,
-          "reasoning": 7,
+          "input": 2240,
+          "output": 68,
+          "total": 2308,
+          "cached": 2141,
+          "reasoning": null,
           "bytes": 8100,
-          "ms": 3947
+          "ms": 3446
         },
         {
-          "input": 2272,
+          "input": 2332,
           "output": 29,
-          "total": 2301,
-          "cached": 2176,
+          "total": 2361,
+          "cached": 2298,
           "reasoning": null,
-          "bytes": 8561,
-          "ms": 1698
+          "bytes": 8508,
+          "ms": 2083
         },
         {
-          "input": 2352,
-          "output": 49,
-          "total": 2401,
-          "cached": 2304,
+          "input": 2412,
+          "output": 46,
+          "total": 2458,
+          "cached": 2390,
           "reasoning": null,
-          "bytes": 8929,
-          "ms": 2258
+          "bytes": 8876,
+          "ms": 2742
         }
       ],
-      "wallMs": 13388,
+      "wallMs": 30408,
       "pass": true,
       "checks": {
         "files": true,
@@ -758,8 +748,8 @@
       "toolErrors": 0,
       "noticesBeforeFinal": 3,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 4552,
-      "finalTextMs": 12849
+      "firstUpdateMs": 20625,
+      "finalTextMs": 29460
     },
     {
       "repeat": 1,
@@ -770,42 +760,42 @@
       "calls": [
         {
           "input": 9168,
-          "output": 96,
-          "total": 9264,
-          "cached": 128,
+          "output": 84,
+          "total": 9252,
+          "cached": 512,
           "reasoning": null,
           "bytes": 44121,
-          "ms": 2821
+          "ms": 2991
         },
         {
-          "input": 9316,
-          "output": 69,
-          "total": 9385,
+          "input": 9369,
+          "output": 113,
+          "total": 9482,
           "cached": 9216,
-          "reasoning": null,
-          "bytes": 44840,
-          "ms": 1893
+          "reasoning": 21,
+          "bytes": 45008,
+          "ms": 2086
         },
         {
-          "input": 9481,
-          "output": 64,
-          "total": 9545,
-          "cached": 9344,
-          "reasoning": 26,
-          "bytes": 45601,
-          "ms": 2466
+          "input": 9620,
+          "output": 36,
+          "total": 9656,
+          "cached": 9408,
+          "reasoning": null,
+          "bytes": 46226,
+          "ms": 2363
         },
         {
-          "input": 9628,
-          "output": 62,
-          "total": 9690,
-          "cached": 9600,
+          "input": 9696,
+          "output": 61,
+          "total": 9757,
+          "cached": 9664,
           "reasoning": null,
-          "bytes": 46242,
-          "ms": 2362
+          "bytes": 46600,
+          "ms": 2163
         }
       ],
-      "wallMs": 13017,
+      "wallMs": 18874,
       "pass": true,
       "checks": {
         "files": true,
@@ -817,13 +807,14 @@
         "grep",
         "read",
         "read",
-        "grep"
+        "glob",
+        "read"
       ],
       "toolErrors": 0,
       "noticesBeforeFinal": 0,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 4951,
-      "finalTextMs": 12449
+      "firstUpdateMs": 10697,
+      "finalTextMs": 18041
     },
     {
       "repeat": 1,
@@ -833,34 +824,34 @@
       "model": "minimax-m3.1-flash",
       "calls": [
         {
-          "input": 2062,
-          "output": 67,
-          "total": 2129,
-          "cached": 256,
+          "input": 2129,
+          "output": 80,
+          "total": 2209,
+          "cached": 254,
           "reasoning": null,
           "bytes": 7692,
-          "ms": 1883
+          "ms": 2559
         },
         {
-          "input": 2258,
+          "input": 2338,
           "output": 67,
-          "total": 2325,
-          "cached": 2048,
+          "total": 2405,
+          "cached": 2187,
           "reasoning": null,
-          "bytes": 8578,
-          "ms": 3297
+          "bytes": 8601,
+          "ms": 2055
         },
         {
-          "input": 2414,
-          "output": 78,
-          "total": 2492,
-          "cached": 2304,
+          "input": 2494,
+          "output": 65,
+          "total": 2559,
+          "cached": 2396,
           "reasoning": null,
-          "bytes": 9317,
-          "ms": 2244
+          "bytes": 9340,
+          "ms": 2153
         }
       ],
-      "wallMs": 11042,
+      "wallMs": 10623,
       "pass": true,
       "checks": {
         "files": true,
@@ -868,16 +859,16 @@
         "sequence": true
       },
       "tools": [
-        "glob",
         "grep",
+        "glob",
         "read",
         "read"
       ],
       "toolErrors": 0,
       "noticesBeforeFinal": 2,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 4593,
-      "finalTextMs": 10570
+      "firstUpdateMs": 5616,
+      "finalTextMs": 10077
     },
     {
       "repeat": 1,
@@ -890,40 +881,40 @@
           "input": 2333,
           "output": 58,
           "total": 2391,
-          "cached": 128,
+          "cached": 768,
           "reasoning": null,
           "bytes": 8895,
-          "ms": 1920
+          "ms": 1837
         },
         {
           "input": 2490,
-          "output": 77,
-          "total": 2567,
+          "output": 127,
+          "total": 2617,
           "cached": 2304,
-          "reasoning": 10,
+          "reasoning": 23,
           "bytes": 9625,
-          "ms": 2306
+          "ms": 3030
         },
         {
-          "input": 2589,
+          "input": 2639,
           "output": 29,
-          "total": 2618,
-          "cached": 2560,
+          "total": 2668,
+          "cached": 2496,
           "reasoning": null,
-          "bytes": 10090,
-          "ms": 1706
+          "bytes": 10280,
+          "ms": 2145
         },
         {
-          "input": 2676,
-          "output": 45,
-          "total": 2721,
-          "cached": 2560,
+          "input": 2719,
+          "output": 33,
+          "total": 2752,
+          "cached": 2688,
           "reasoning": null,
-          "bytes": 10458,
-          "ms": 2151
+          "bytes": 10648,
+          "ms": 1739
         }
       ],
-      "wallMs": 11378,
+      "wallMs": 12712,
       "pass": true,
       "checks": {
         "files": true,
@@ -939,8 +930,8 @@
       "toolErrors": 0,
       "noticesBeforeFinal": 3,
       "modelTextBeforeFinal": true,
-      "firstUpdateMs": 4387,
-      "finalTextMs": 10759
+      "firstUpdateMs": 4884,
+      "finalTextMs": 12263
     },
     {
       "repeat": 1,
@@ -951,42 +942,42 @@
       "calls": [
         {
           "input": 9621,
-          "output": 52,
-          "total": 9673,
-          "cached": 640,
+          "output": 58,
+          "total": 9679,
+          "cached": 8192,
           "reasoning": null,
           "bytes": 46148,
-          "ms": 4012
+          "ms": 2544
         },
         {
-          "input": 9772,
-          "output": 68,
-          "total": 9840,
-          "cached": 9664,
-          "reasoning": null,
-          "bytes": 46853,
-          "ms": 2474
+          "input": 9778,
+          "output": 118,
+          "total": 9896,
+          "cached": 9600,
+          "reasoning": 48,
+          "bytes": 46878,
+          "ms": 2639
         },
         {
-          "input": 9864,
+          "input": 9918,
           "output": 29,
-          "total": 9893,
+          "total": 9947,
           "cached": 9792,
           "reasoning": null,
-          "bytes": 47261,
-          "ms": 3672
+          "bytes": 47505,
+          "ms": 1812
         },
         {
-          "input": 9944,
-          "output": 29,
-          "total": 9973,
+          "input": 9998,
+          "output": 49,
+          "total": 10047,
           "cached": 9920,
           "reasoning": null,
-          "bytes": 47629,
-          "ms": 2420
+          "bytes": 47873,
+          "ms": 2833
         }
       ],
-      "wallMs": 16182,
+      "wallMs": 18293,
       "pass": true,
       "checks": {
         "files": true,
@@ -1001,9 +992,11 @@
       ],
       "toolErrors": 0,
       "noticesBeforeFinal": 0,
-      "modelTextBeforeFinal": false,
-      "firstUpdateMs": null,
-      "finalTextMs": 15629
+      "modelTextBeforeFinal": true,
+      "firstUpdateMs": 10032,
+      "finalTextMs": 17700
     }
-  ]
+  ],
+  "cozyVersion": "0.2.0",
+  "profileCommit": "1ec9a8a831cca23c38bc0c8fe0ebfd8a07269fc0"
 }

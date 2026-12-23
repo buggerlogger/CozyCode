@@ -7,7 +7,7 @@ cleanup() {
   rm -rf -- "$tmp"
 }
 trap cleanup EXIT
-export HOME="$tmp/test user"
+export HOME="$tmp/test user مشروع"
 unset XDG_DATA_HOME XDG_CONFIG_HOME OPENCODE_CONFIG_DIR
 mkdir -p "$HOME/.config/opencode" "$HOME/.local/bin"
 printf '%s\n' '{}' > "$HOME/.config/opencode/opencode.json"
@@ -34,7 +34,11 @@ rm -- "$bin/cozycode"
 ln -s "$tmp" "$HOME/.config/opencode/plugins"
 reject bash "$setup"
 unlink "$HOME/.config/opencode/plugins"
-bash "$setup"
+mkdir "$tmp/old-glibc"
+printf '%s\n' '#!/bin/sh' 'echo glibc 2.35' > "$tmp/old-glibc/getconf"
+chmod +x "$tmp/old-glibc/getconf"
+PATH="$tmp/old-glibc:$PATH" bash "$setup" 2>"$tmp/warning"
+grep -q 'desktop needs glibc 2.39' "$tmp/warning" || fail "missing desktop compatibility warning"
 bash "$setup"
 "$app/install.sh" --verify
 [[ $(realpath "$bin/cozycode") = "$app/app/opencode-cli" && $(realpath "$bin/cozycode-desktop") = "$app/app/cozycode-desktop" ]]

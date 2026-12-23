@@ -131,31 +131,27 @@ function turns(history) {
 }
 const format = n => n.toLocaleString("en-US")
 export function report(data) {
+  const rows = data.items.slice(0, 18).map(item => {
+    const tokens = (item.measured ? "" : "~") + format(item.tokens)
+    return "- " + item.group + " / " + item.name + "  ·  " + tokens + " tokens  ·  ×" + item.calls
+  })
   return [
-    "Session · " + format(data.session) + " recorded tokens, including " + format(data.cache) + " cache reads",
-    "Direct children · " + format(data.childTokens) + " recorded separately",
+    format(data.session) +
+      " recorded tokens  ·  " +
+      format(data.cache) +
+      " cache reads  ·  " +
+      format(data.childTokens) +
+      " tokens in direct children",
     "",
-    ...data.items
-      .slice(0, 18)
-      .map(
-        item =>
-          (item.measured ? "" : "~") +
-          format(item.tokens) +
-          "  ·  " +
-          item.group +
-          " / " +
-          item.name +
-          "  ×" +
-          item.calls,
-      ),
-    ...(data.items.length > 18 ? ["Plus " + (data.items.length - 18) + " smaller entries"] : []),
+    ...rows,
+    ...(data.items.length > 18 ? ["- " + (data.items.length - 18) + " smaller entries omitted"] : []),
     "",
-    "~ estimates active skill and tool text at four UTF-8 bytes per token. Counts exclude media, hidden instructions and replays. Do not add estimates to recorded totals.",
-    "",
+    "~ estimates text at four UTF-8 bytes per token. Child totals are separate. Estimates exclude media, hidden instructions and replays.",
     ...(data.nested
-      ? ["Code Mode counts each batch once. A single source includes the wrapper. Mixed results stay together.", ""]
+      ? ["Code Mode counts each batch once. A single source includes the wrapper. Mixed results stay together."]
       : []),
-    ...data.tips.map(t => "• " + t),
+    "",
+    ...data.tips.map(t => "- " + t),
   ].join("\n")
 }
 

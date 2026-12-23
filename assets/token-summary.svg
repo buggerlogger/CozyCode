@@ -1,29 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 399" role="img" aria-labelledby="title description">
 <title id="title">Total tokens by profile</title>
-<desc id="description">Clean profile OpenCode 37687, CozyCode 32060. Large personal catalog OpenCode 145637, CozyCode 34498.</desc>
+<desc id="description">Clean profile OpenCode 32677, CozyCode 30592. Large personal catalog OpenCode 146661, CozyCode 39926.</desc>
 <rect width="1100" height="399" rx="24" fill="#211a2c"/>
 <g font-family="Segoe UI,Ubuntu,sans-serif" fill="#fff7f0">
 <text x="36" y="44" font-size="24" font-weight="700">Total tokens</text>
 <text x="1060" y="43" font-size="16" fill="#d5c7dc" text-anchor="end">Provider usage · 16 runs · each profile scaled separately</text>
 <text x="36" y="82" font-size="20" font-weight="600">Clean profile</text>
-<text x="1060" y="82" font-size="20" font-weight="700" text-anchor="end" fill="#ffbd86">-14.9%</text>
+<text x="1060" y="82" font-size="20" font-weight="700" text-anchor="end" fill="#ffbd86">-6.4%</text>
 <text x="36" y="121" font-size="18">OpenCode</text>
 <rect x="162" y="104" width="634.0" height="19" rx="5" fill="#b9a5cd"/>
-<text x="914" y="121" font-size="18" text-anchor="end">37,687</text>
+<text x="914" y="121" font-size="18" text-anchor="end">32,677</text>
 <text x="1060" y="121" font-size="16" text-anchor="end" fill="#d5c7dc">4/4 passed</text>
 <text x="36" y="160" font-size="18">CozyCode</text>
-<rect x="162" y="143" width="539.3" height="19" rx="5" fill="#ffab73"/>
-<text x="914" y="160" font-size="18" text-anchor="end">32,060</text>
+<rect x="162" y="143" width="593.5" height="19" rx="5" fill="#ffab73"/>
+<text x="914" y="160" font-size="18" text-anchor="end">30,592</text>
 <text x="1060" y="160" font-size="16" text-anchor="end" fill="#d5c7dc">4/4 passed</text>
 <text x="36" y="221" font-size="20" font-weight="600">Large personal catalog</text>
-<text x="1060" y="221" font-size="20" font-weight="700" text-anchor="end" fill="#ffbd86">-76.3%</text>
+<text x="1060" y="221" font-size="20" font-weight="700" text-anchor="end" fill="#ffbd86">-72.8%</text>
 <text x="36" y="260" font-size="18">OpenCode</text>
 <rect x="162" y="243" width="634.0" height="19" rx="5" fill="#b9a5cd"/>
-<text x="914" y="260" font-size="18" text-anchor="end">145,637</text>
+<text x="914" y="260" font-size="18" text-anchor="end">146,661</text>
 <text x="1060" y="260" font-size="16" text-anchor="end" fill="#d5c7dc">4/4 passed</text>
 <text x="36" y="299" font-size="18">CozyCode</text>
-<rect x="162" y="282" width="150.2" height="19" rx="5" fill="#ffab73"/>
-<text x="914" y="299" font-size="18" text-anchor="end">34,498</text>
+<rect x="162" y="282" width="172.6" height="19" rx="5" fill="#ffab73"/>
+<text x="914" y="299" font-size="18" text-anchor="end">39,926</text>
 <text x="1060" y="299" font-size="16" text-anchor="end" fill="#d5c7dc">4/4 passed</text>
 <text x="36" y="369" font-size="16" fill="#d5c7dc">Clean uses no extra skills. The stress case adds 72 synthetic personal skills. Totals include cached input.</text>
 </g>

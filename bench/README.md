@@ -1,6 +1,12 @@
 # How to reproduce the benchmark
 
-Start with the [measured token report](RESULTS.md) or inspect the [request-level data](results.json). The live suite uses real provider usage. The scripted suite measures bytes and exercises timing without using a key. You can download the [interactive benchmark](https://github.com/buggerlogger/CozyCode/releases/download/v0.1.0/CozyCode-benchmark.html) and open it locally to filter by model, task and token type. It contains all its data and makes no network requests.
+Start with the [measured token report](RESULTS.md) or inspect the [request-level data](results.json). The live suite uses real provider usage. The scripted suite measures bytes and exercises timing without using a key. You can download the [interactive benchmark](https://github.com/buggerlogger/CozyCode/releases/download/v0.2.0/CozyCode-benchmark.html) and open it locally to filter by model, task and token type. It contains all its data and makes no network requests.
+
+## Measured build
+
+The 0.2.0 comparison ran the release Windows CLI with [profile revision 1ec9a8a](https://github.com/buggerlogger/CozyCode/tree/1ec9a8a831cca23c38bc0c8fe0ebfd8a07269fc0/profile/plugins/cozycode). The live runs used only read, grep, glob and edit. A later stress test exposed a limit on long Markdown skill headers. The shipped plugin reads those headers in blocks and includes later display changes to plan review and `/usage`. None of the 16 measured runs invoked the skill tool. These results describe the measured revision and exclude new verification commands, child sessions and selective summaries.
+
+The report checker verifies the recorded profile using Git blobs at the measured commit. Use a clone containing that commit to reproduce `--check`. The previous [0.1.0 results](https://github.com/buggerlogger/CozyCode/blob/v0.1.0/bench/RESULTS.md) remain available at their release tag.
 
 ## Matched setup
 
@@ -22,7 +28,7 @@ On Windows with Node 22.14 or newer, extract both releases and set the two binar
 ```powershell
 $stock = 'C:\tools\stock\opencode.exe'
 $cozy = 'C:\tools\CozyCode\app\opencode-cli.exe'
-node --test test/harness.test.mjs test/relay.test.mjs
+npm test
 node bench/scripted.mjs $stock $cozy
 node test/smoke.mjs $cozy
 node test/smoke.mjs --catalog $cozy

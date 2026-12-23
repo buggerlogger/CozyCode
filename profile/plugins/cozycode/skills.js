@@ -116,13 +116,23 @@ export async function routedAgent(row) {
     throw new Error("Skill file unavailable. Reload the skill registry and retry.")
   })
   try {
+    // Read only through the frontmatter. A large description may span
+    // several blocks, and the routing fields are legal at either end.
     const buf = Buffer.alloc(16384)
-    const { bytesRead } = await handle.read(buf, 0, buf.length, 0)
-    const text = buf.toString("utf8", 0, bytesRead)
-    if (bytesRead === buf.length && /^\uFEFF?---[ \t]*\r?\n/.test(text) && !/\n---[ \t]*\r?$/m.test(text)) {
-      throw new Error("Skill header is too long to determine its execution context safely.")
+    const decoder = new TextDecoder()
+    const limit = (1 << 20) + Buffer.byteLength(row.skill.description ?? "")
+    let header = "",
+      offset = 0
+    while (offset < limit) {
+      const { bytesRead } = await handle.read(buf, 0, buf.length, offset)
+      if (!bytesRead) return forkAgent(header + decoder.decode())
+      const start = Math.max(0, header.lastIndexOf("\n"))
+      header += decoder.decode(buf.subarray(0, bytesRead), { stream: true })
+      offset += bytesRead
+      if (header.includes("\n") && !/^\uFEFF?---[ \t]*\r?\n/.test(header)) return
+      if (/\n---[ \t]*\r?\n/.test(header.slice(start))) return forkAgent(header)
     }
-    return forkAgent(text)
+    throw new Error("Skill header is too long to determine its execution context safely.")
   } finally {
     await handle.close()
   }

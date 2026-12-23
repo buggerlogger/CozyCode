@@ -37,6 +37,7 @@ const config = {
     cozy: await inspect(cozy, "cozycode v2.6.6"),
   },
   profileSHA256: profileHash(),
+  cozyVersion: JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
   maxSteps: 7, temperature: 0, maxTokens: 1024, effort: "low",
   personalSkills: skills("catalog").length,
   descriptionCharacters: skills("catalog").reduce((n, s) => n + s.description.length, 0),

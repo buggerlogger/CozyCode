@@ -163,11 +163,11 @@ async function until(fn, title) {
   throw Error("Timed out waiting for " + title)
 }
 
-const session = (agent = "build") =>
+const session = (agent = "build", title = "Fixture") =>
   api("session", {
     agent,
     model,
-    title: "Fixture",
+    title,
     permissions: [{ action: "*", resource: "*", effect: "allow" }],
   })
 const command = (s, name, text = "") => api("session/" + s.id + "/command", { name, text })
@@ -180,6 +180,52 @@ const ask = async (s, text, skills) => {
 }
 const form = (s, title) =>
   until(async () => (await api("session/" + s.id + "/form")).find(f => f.title === title), title)
+async function snapshot(s, name) {
+  const target = process.env.COZYCODE_FORMS_DIR
+  if (!target) return
+  fs.mkdirSync(target, { recursive: true })
+  const temp = path.join(home, name + ".png")
+  const root = path.join(home, "renderer-" + name)
+  fs.mkdirSync(root)
+  const gui = path.join(path.dirname(exe), process.platform === "win32" ? "CozyCode.exe" : "cozycode-desktop")
+  const view = spawn(
+    gui,
+    [
+      "--live",
+      "--server",
+      url,
+      "--app-id=local.cozycode.preview",
+      "--session",
+      s.id,
+      "--scale",
+      "1",
+      "--at",
+      "2.50",
+      "--snap",
+      temp,
+    ],
+    {
+      cwd,
+      env: {
+        ...env,
+        RUNE_DIRS_ROOT: root,
+        OPENCODE_RUNE_UPDATE_DISABLE: "1",
+        ...(process.platform === "linux" && { DISPLAY: process.env.DISPLAY, XAUTHORITY: process.env.XAUTHORITY }),
+      },
+      windowsHide: true,
+      stdio: ["ignore", "ignore", "pipe"],
+      timeout: 55000,
+    },
+  )
+  let error = ""
+  view.stderr.on("data", data => {
+    error = (error + data).slice(-350)
+  })
+  const [status] = await once(view, "close")
+  assert.equal(status, 0, "Form snapshot failed. " + error)
+  assert.equal(fs.readFileSync(temp).subarray(0, 8).toString("hex"), "89504e470d0a1a0a")
+  fs.copyFileSync(temp, path.join(target, name + ".png"), fs.constants.COPYFILE_EXCL)
+}
 const answer = (s, f, value) => api("session/" + s.id + "/form/" + f.id + "/reply", { answer: value })
 const confirm = async (s, title) => {
   const f = await form(s, title)
@@ -193,16 +239,20 @@ const reset = fn => {
 }
 
 async function plans() {
-  const s = await session()
-  reset((text, n) => (n < 3 ? "Proposal " + n : "Built the edited plan"))
-  await command(s, "plan", "Plan a test")
+  const s = await session("build", "Timeout settings")
+  const draft = "I’ll add a test for a 20-second timeout and run the settings suite."
+  const revisedText =
+    "1. Check that the default timeout stays at 12 seconds.\n2. Test a valid override of 20 seconds.\n3. Reject negative timeouts and run the settings suite."
+  reset((text, n) => [draft, revisedText][n - 1] ?? "Built the edited plan")
+  await command(s, "plan", "Plan a regression test for the timeout setting.")
   const f = await form(s, "Review plan")
-  assert.equal(f.fields.find(p => p.key === "plan").default, "Proposal 1")
+  assert.equal(f.fields.find(p => p.key === "plan").default, draft)
   assert.equal((await api("session/" + s.id)).agent, "plan")
-  await answer(s, f, { action: "revise", feedback: "Add 3 tests" })
+  await answer(s, f, { action: "revise", feedback: "Cover the default, an override and an invalid value." })
   const revised = await form(s, "Review plan")
-  assert.equal(revised.fields.find(p => p.key === "plan").default, "Proposal 2")
-  assert(requests.at(-1).text.includes("Add 3 tests"))
+  await snapshot(s, "plan")
+  assert.equal(revised.fields.find(p => p.key === "plan").default, revisedText)
+  assert(requests.at(-1).text.includes("Cover the default, an override and an invalid value."))
   await answer(s, revised, { action: "stay" })
   await delay(300)
   assert.equal(requests.length, 2)
@@ -220,6 +270,7 @@ async function visibility() {
   const change = async mode => {
     await command(s, "skill-settings", "sized")
     const f = await form(s, "Skill visibility")
+    if (mode === "name") await snapshot(s, "skills")
     assert.equal(f.fields[0].options[0].value, "sized-large")
     await answer(s, f, { id: "sized-large", mode })
     await confirm(s, "Skill saved")
@@ -245,6 +296,8 @@ async function rewind() {
   await ask(s, "EARLY_541")
   await ask(s, "LATER_371")
   await command(s, "rewind")
+  await form(s, "Rewind context")
+  await snapshot(s, "rewind")
   await answer(s, await form(s, "Rewind context"), { direction: "before", turn: "2", focus: "Results" })
   await confirm(s, "Context summarized")
   assert(!requests.at(-1).text.includes("LATER_371"))
@@ -276,7 +329,11 @@ async function rewind() {
 }
 
 async function fork() {
-  for (const manual of [true, false]) {
+  for (const [manual, id] of [
+    [true, "isolated"],
+    [false, "isolated"],
+    [true, "isolated-explore"],
+  ]) {
     const s = await session()
     reset((text, n) => {
       if (text.includes("ISOLATED_BODY_311")) {
@@ -284,11 +341,11 @@ async function fork() {
         assert(!text.includes("PRIVATE_EARLIER_339"), "Parent history leaked to child")
         return "ISOLATED_RESULT_562"
       }
-      if (!manual && n === 2) return ["skill", { id: "isolated" }]
+      if (!manual && n === 2) return ["skill", { id }]
       return "Parent reply"
     })
     await ask(s, "PRIVATE_EARLIER_339")
-    await ask(s, "Run the analysis", manual ? [{ id: "isolated" }] : undefined)
+    await ask(s, "Run the analysis", manual ? [{ id }] : undefined)
     const childCalls = requests.filter(r => r.text.includes("ISOLATED_BODY_311"))
     assert.equal(childCalls.length, 1, "Expected one isolated run")
     assert(requests.at(-1).text.includes("ISOLATED_RESULT_562"))
@@ -296,8 +353,8 @@ async function fork() {
     assert.equal(requests.at(-1).text.split("ISOLATED_RESULT_562").length, 2, "Duplicated result")
     await command(s, "usage")
     const usage = await confirm(s, "Token usage")
-    assert.match(usage, /Subagent \/ isolated/)
-    console.log("OK  Isolated " + (manual ? "user-selected" : "tool-selected") + " skill and usage report")
+    assert(usage.includes("Subagent / " + id))
+    console.log("OK  Isolated " + (manual ? "user-selected" : "tool-selected") + " " + id + " skill and usage report")
   }
 }
 async function nested() {
@@ -335,6 +392,8 @@ async function attribution() {
   assert.match(requests.at(-1).text, /PLUGIN_REPLY_830/)
   assert.match(requests.at(-1).text, /MCP_REPLY_094/)
   await command(s, "usage")
+  await form(s, "Token usage")
+  await snapshot(s, "usage")
   const text = await confirm(s, "Token usage")
   assert.match(text, /Plugin \/ fixture-report/)
   assert.match(text, /MCP \/ example_mcp/)
@@ -517,6 +576,7 @@ rl.on('line',line=>{
     }),
   )
   skill("isolated", "Isolated review", "ISOLATED_BODY_311", "context: fork\nagent: general\n")
+  skill("isolated-explore", "Explore in isolation", "ISOLATED_BODY_311", "context: fork\nagent: explore\n")
   skill("sized-large", "DETAILED_SKILL_731 " + "large ".repeat(60), "MANUAL_CONTENT_852")
   skill("sized-small", "Tiny", "Nothing")
   child = spawn(exe, ["serve", "--stdio", "--hostname", "127.0.0.1", "--port", "0"], {

@@ -8,15 +8,31 @@ The harness assembles instructions, selects available tools, carries results int
 
 [OpenCode](https://github.com/anomalyco/opencode) publishes its [session runner](https://github.com/anomalyco/opencode/blob/bd15a6c20e7fc1af357e209f5627f184e644c40c/packages/core/src/session/runner/llm.ts), [tool guidance](https://github.com/anomalyco/opencode/blob/bd15a6c20e7fc1af357e209f5627f184e644c40c/packages/core/src/session/system-prompt.ts) and [session hook API](https://github.com/anomalyco/opencode/blob/bd15a6c20e7fc1af357e209f5627f184e644c40c/packages/plugin/src/promise/session.ts). The [public Claude Code repository](https://github.com/anthropics/claude-code/tree/c0b4966359f4063b7c3fbf190e8fa3aa31c10c60) includes examples, scripts and release information. It did not expose a complete comparable runtime in the tree reviewed. The Claude Code column uses Anthropic's documentation.
 
-| Decision | Stock OpenCode 2.6.6 | Claude Code | CozyCode 0.1.0 |
+| Decision | Stock OpenCode 2.6.6 | Claude Code | CozyCode 0.2.0 |
 |---|---|---|---|
 | Choosing the next step | The session runner sends context to a selected model, runs calls and continues from their results. | Anthropic describes [gathering context, taking action and checking the result](https://code.claude.com/docs/en/how-claude-code-works). | The Build agent emphasizes collecting just enough evidence, making focused edits and checking them. |
 | Finding and editing code | Already supports direct file tools, concurrent independent calls, shell and Code Mode. Available tools vary with the model. | The [tools reference](https://code.claude.com/docs/en/tools-reference) describes Read, Glob, Grep, Edit, Write and shell tools. | Shorter descriptions for known tools and a bounded intervention before likely throwaway writes. The model still chooses calls. |
-| Recovering from errors | Tool results and errors go back to the model. | The [documented loop](https://code.claude.com/docs/en/how-claude-code-works) uses new evidence to choose what to try next. [Hooks](https://code.claude.com/docs/en/hooks) can also intervene. | Warns after repeated failures, tracks skipped writes and catches some attempts to read a missing helper. |
+| Recovering from errors | Tool results and errors go back to the model. | The [documented loop](https://code.claude.com/docs/en/how-claude-code-works) uses new evidence to choose what to try next. [Hooks](https://code.claude.com/docs/en/hooks) can also intervene. | Classifies the first failure, adds a corrective hint and escalates repeated errors. Tracks skipped writes to prevent follow-up calls against a file that was never saved. |
 | Visible work | Commentary depends on the model. The default Compact desktop timeline groups most notices. | The user can observe actions, interrupt work and redirect the agent. | Requests short explanations during substantial tasks. Independently emits local tool summaries and displays them on separate rows in Compact. |
 | Spending context | Includes skill guidance, tool descriptions and results. | Claude Code supports [skills](https://code.claude.com/docs/en/skills) and [usage inspection](https://code.claude.com/docs/en/costs). | Compacts large personal catalogs, shortens exact repeats and lets Code Mode discover some management tools on demand. |
 
 Claude Code inspired the workflow. CozyCode runs on OpenCode and contains no Anthropic runtime. [The benchmark](../bench/RESULTS.md) compares two OpenCode builds with matched models. It cannot rank Claude Code.
+
+## Seven workflows in v0.2.0
+
+The following comparison pairs public behavior with the local implementation. [Examples and limits](WORKFLOWS.md) explain how to try each one. For the release-to-release comparison, [v0.1.0](https://github.com/buggerlogger/CozyCode/tree/v0.1.0) already had live progress, helper detection and repeated-read compression.
+
+| Workflow | Claude Code reference | How CozyCode implements it |
+|---|---|---|
+| First failure | [PostToolUseFailure](https://code.claude.com/docs/en/hooks#posttoolusefailure) can send guidance back after a tool error. | [Recovery](../profile/plugins/cozycode/recovery.js) classifies failures and returns fixed hints for the next step. It also handles shell exit codes and recognizes permission refusals. |
+| Completion | [Stop](https://code.claude.com/docs/en/hooks#stop) and [TaskCompleted](https://code.claude.com/docs/en/hooks#taskcompleted) can block completion. | [Verification](../profile/plugins/cozycode/verification.js) gates Build at idle and when the optional task tool closes the list. A failing user-configured command returns a diagnostic and limits automatic retries. |
+| Approval | [Plan review](https://code.claude.com/docs/en/permission-modes#review-and-approve-a-plan) offers approval and revision choices. | [Session forms](../profile/plugins/cozycode/commands.js) bind approval to the latest proposal. A user can edit, request another draft or reject it. Approval switches to Build and submits the reviewed text. |
+| Skill isolation | [Forked skills](https://code.claude.com/docs/en/skills#run-skills-in-a-subagent) use a separate conversation. | [Skill routing](../profile/plugins/cozycode/skills.js) creates a linked child with the current task. Its final response returns through OpenCode's subagent result event. |
+| Selective summaries | [Checkpointing](https://code.claude.com/docs/en/checkpointing) offers summaries on either side of a selected point. | [Rewind](../profile/plugins/cozycode/rewind.js) anchors a summary to complete turns and replays it while those message IDs exist. Restoring removes the summary. Files remain unchanged. |
+| Skill visibility | [Skill overrides](https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings) control discoverability. | The [skill manager](../profile/plugins/cozycode/skills.js) sorts by estimated listing cost, keeps an original default and supports full, name-only, manual and disabled modes per workspace. |
+| Usage | [Usage reporting](https://code.claude.com/docs/en/costs#using-the-usage-command) helps identify expensive parts of a session. | [Usage analysis](../profile/plugins/cozycode/usage.js) separates recorded session and child counters from approximate text attribution and offers specific suggestions. |
+
+These are targeted OpenCode integrations. The plugin does not execute Claude Code hook files, import its private state or implement its entire permission system. The [service tests](../test/service.mjs) exercise the observable behavior with a temporary project, a scripted model and a local MCP server.
 
 ## Follow one edit
 

@@ -87,6 +87,16 @@ if [[ $mode != --install || -e $base/SHA256SUMS ]]; then
   exit 0
 fi
 verify_files "$source_dir"
+libc=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
+if [[ $libc =~ ^glibc\ ([0-9]+)\.([0-9]+) ]]; then
+  major=${BASH_REMATCH[1]}
+  minor=${BASH_REMATCH[2]}
+  if (( major < 2 || (major == 2 && minor < 39) )); then
+    echo "Detected $libc. The desktop needs glibc 2.39 or newer. Try the terminal with cozycode --standalone." >&2
+  fi
+else
+  echo "Could not detect glibc. This preview requires glibc Linux. The desktop needs glibc 2.39 or newer." >&2
+fi
 for path in "${paths[@]}" "${links[@]}" "$launcher"; do
   [[ ! -e $path && ! -L $path ]] || fail "Refusing to overwrite $path"
 done
