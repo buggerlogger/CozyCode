@@ -1,6 +1,6 @@
 {
   "name": "cozycode",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "An OpenCode distribution for Windows and Linux with plan approval, verification and context controls",
   "license": "MIT",
   "private": true,
@@ -8,7 +8,7 @@
     "node": ">=22.14.0"
   },
   "scripts": {
-    "test": "node --test test/harness.test.mjs test/relay.test.mjs test/features.test.mjs",
+    "test": "node --test test/harness.test.mjs test/relay.test.mjs test/features.test.mjs test/guard.test.mjs",
     "test:service": "node test/service.mjs",
     "smoke": "node test/smoke.mjs",
     "bench:scripted": "node bench/scripted.mjs",

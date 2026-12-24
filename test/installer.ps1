@@ -55,7 +55,7 @@ try {
     $installed = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json
     $installed.version = '0.1.0'
     $plugin = [IO.Path]::GetDirectoryName($profilePlugin)
-    foreach ($rel in @('commands.js','skills.js','rewind.js','recovery.js','verification.js','usage.js','updates.js')) {
+    foreach ($rel in @('commands.js','skills.js','rewind.js','recovery.js','guard.js','verification.js','usage.js','updates.js')) {
         $installed.files.PSObject.Properties.Remove("profile/plugins/cozycode/$rel")
         Remove-Item -LiteralPath (Join-Path $plugin $rel)
     }
@@ -90,6 +90,27 @@ try {
     if (!(Test-Path -LiteralPath $collision) -or [IO.File]::ReadAllText($profilePlugin) -eq '// previous version') {
         throw 'Upgrade did not replace the old profile.'
     }
+    # The next preview already owned the workflow modules, but not guard.js.
+    $installed = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json
+    $installed.version = '0.2.0'
+    $installed.files.PSObject.Properties.Remove('profile/plugins/cozycode/guard.js')
+    $guard = Join-Path $plugin 'guard.js'
+    $prior = Join-Path $plugin 'recovery.js'
+    [IO.File]::WriteAllText($prior,'// 0.2.0 recovery module')
+    $installed.files.'profile/plugins/cozycode/recovery.js' = (Get-FileHash -LiteralPath $prior).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText($stateFile, ($installed | ConvertTo-Json -Depth 4))
+    Assert-CozyFailure { & $script -Mode Install -TestHome $test } '*Refusing to overwrite*'
+    Remove-Item -LiteralPath $guard
+    [IO.File]::AppendAllText($prior,'// customized')
+    Assert-CozyFailure { & $script -Mode Install -TestHome $test } '*Preserved modified file*'
+    [IO.File]::WriteAllText($prior,'// 0.2.0 recovery module')
+    $unchanged = [IO.File]::Open((Join-Path $app 'CozyCode.exe'),'Open','Read','Read')
+    try { & $script -Mode Install -TestHome $test }
+    finally { $unchanged.Dispose() }
+    & $script -Mode Verify -TestHome $test
+    if (!(Test-Path -LiteralPath $guard) -or [IO.File]::ReadAllText($prior) -eq '// 0.2.0 recovery module') {
+        throw 'Missing 0.2.0 upgrade.'
+    }
     $saved = [IO.File]::ReadAllBytes($profilePlugin)
     [IO.File]::AppendAllText($profilePlugin,'// local change')
     Assert-CozyFailure { & $script -Mode Uninstall -TestHome $test } '*Preserved modified file*'
@@ -110,7 +131,7 @@ try {
         Assert-CozyFailure { & $script -Mode Install -TestHome $test } '*Release file missing or changed*'
         if (Test-Path -LiteralPath $command) { throw 'Installed from an invalid package.' }
     }
-    Write-Host 'OK  Install, repeat install, v0.1.0 upgrade, rollback, locks, integrity, shortcut targets, collision and removal checks.'
+    Write-Host 'OK  Install, repeat install, v0.1.0 and v0.2.0 upgrades, rollback, locks, integrity, shortcut targets, collision and removal checks.'
 } finally {
     Assert-CozyTemp
     if (Get-ChildItem -LiteralPath $test -Force -Recurse | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) {

@@ -23,6 +23,7 @@ files=(app/cozycode-desktop app/opencode-cli app/opencode-cli.version app/THIRD_
 for name in index.js catalog.js progress.js tools.js tui.js commands.js skills.js rewind.js recovery.js verification.js usage.js updates.js package.json gui/init.js gui/plugin.toml; do
   files+=("profile/plugins/cozycode/$name")
 done
+files+=(profile/plugins/cozycode/guard.js)
 check_path() {
   local p=$1
   [[ $p = "$HOME/"* && ! -L $p && $(realpath -m -- "$p") = "$p" ]] || fail "Unsafe or linked destination: $p"
@@ -49,6 +50,8 @@ shortcut() {
 verify_files() {
   local from=$1 sum line file path
   local -A hashes=()
+  local -a layout=("${files[@]}")
+  if [[ ${2:-} = previous ]]; then unset 'layout[-1]'; fi
   [[ -f $from/SHA256SUMS && ! -L $from/SHA256SUMS ]] || fail "Missing installation manifest."
   while IFS= read -r line; do
     [[ $line =~ ^([a-f0-9]{64})\ \ ([a-zA-Z0-9_./-]+)$ ]] || fail "Invalid release manifest."
@@ -56,8 +59,8 @@ verify_files() {
     [[ -z ${hashes[$file]+set} ]] || fail "Duplicate release entry."
     hashes[$file]=${BASH_REMATCH[1]}
   done < "$from/SHA256SUMS"
-  [[ ${#hashes[@]} = ${#files[@]} ]] || fail "Unexpected installation layout."
-  for file in "${files[@]}"; do
+  [[ ${#hashes[@]} = ${#layout[@]} ]] || fail "Unexpected installation layout."
+  for file in "${layout[@]}"; do
     path=$from/$file
     if [[ $from = "$base" ]]; then path=${paths[$file]}; fi
     [[ -f $path && ! -L $path ]] || fail "Missing or linked file: $path"
@@ -66,12 +69,87 @@ verify_files() {
   done
 }
 verify_install() {
-  verify_files "$base"
+  verify_files "$base" "${1:-}"
   for i in 0 1; do
     [[ -x ${targets[$i]} && -L ${links[$i]} && $(readlink -- "${links[$i]}") = "${targets[$i]}" ]] || fail "Check the executable link: ${links[$i]}"
   done
   [[ -f $launcher ]] && shortcut | cmp -s - "$launcher" || fail "Check the desktop shortcut: $launcher"
 }
+# v0.2.0 has the same layout except for guard.js. Check all owned bytes
+# before staging replacements. Keep originals on the same filesystem and
+# switch the manifest last. Never take a destination from a manifest.
+# EXIT can run after a function's local variables have gone out of scope.
+new=profile/plugins/cozycode/guard.js
+declare -a staged=() changed=()
+declare -A scratch=()
+upgrade_preview() {
+  local dest file stage
+  [[ ! -e $plugin/guard.js && ! -L $plugin/guard.js ]] || fail "Refusing to overwrite $plugin/guard.js"
+  verify_install previous
+  verify_files "$source_dir"
+  rollback_upgrade() {
+    local i item backup failed=0
+    for ((i=${#changed[@]}-1;i>=0;i--)); do
+      item=${changed[i]}
+      backup=${scratch[$item]}/old
+      if [[ $item = "$new" ]]; then
+        rm -f -- "${paths[$item]}" || failed=1
+      else
+        mv -fT -- "$backup" "${paths[$item]}" || failed=1
+      fi
+    done
+    if ((failed)); then
+      echo "Check the saved originals in the .cozy-* directories next to the installation files." >&2
+      return 1
+    fi
+    cleanup_upgrade
+  }
+  cleanup_upgrade() {
+    local dir
+    for dir in "${staged[@]}"; do
+      rm -f -- "$dir/new" "$dir/old"
+      rmdir -- "$dir"
+    done
+  }
+  trap rollback_upgrade EXIT
+  for file in "${files[@]}" SHA256SUMS; do
+    dest=${paths[$file]}
+    check_path "$dest"
+    if [[ $file != "$new" ]] && cmp -s -- "$source_dir/$file" "$dest"; then continue; fi
+    stage=$(mktemp -d -- "${dest%/*}/.cozy-XXXXXXXX")
+    staged+=("$stage")
+    scratch[$file]=$stage
+    if [[ $file != "$new" ]]; then ln -- "$dest" "$stage/old"; fi
+    cp -- "$source_dir/$file" "$stage/new"
+    case $file in
+      app/opencode-cli|app/cozycode-desktop|install.sh) chmod 755 -- "$stage/new" ;;
+      *) chmod 644 -- "$stage/new" ;;
+    esac
+    cmp -s -- "$source_dir/$file" "$stage/new" || fail "Copy mismatch: $file"
+  done
+  for file in "${files[@]}" SHA256SUMS; do
+    [[ -n ${scratch[$file]+set} ]] || continue
+    stage=${scratch[$file]}
+    dest=${paths[$file]}
+    check_path "$dest"
+    if [[ $file = "$new" ]]; then
+      ln -T -- "$stage/new" "$dest"
+    else
+      [[ $stage/old -ef $dest ]] || fail "Destination changed during the upgrade: $dest"
+      mv -fT -- "$stage/new" "$dest"
+    fi
+    changed+=("$file")
+  done
+  verify_install
+  trap - EXIT
+  cleanup_upgrade
+  echo "Updated CozyCode from 0.2.0 to 0.2.1. Settings, links and history are unchanged."
+}
+if [[ $mode = --install && -f $base/SHA256SUMS && -f $plugin/package.json ]] &&
+    grep -Eq '^  "version": "0\.2\.0",$' "$plugin/package.json"; then
+  upgrade_preview
+  exit 0
+fi
 if [[ $mode != --install || -e $base/SHA256SUMS ]]; then
   verify_install
   if [[ $mode = --uninstall ]]; then
@@ -82,7 +160,7 @@ if [[ $mode != --install || -e $base/SHA256SUMS ]]; then
     if [[ $mode = --install ]]; then
       cmp -s "$source_dir/SHA256SUMS" "$base/SHA256SUMS" || fail "Another release is installed. Run $base/install.sh --uninstall first."
     fi
-    echo "Verified CozyCode 0.2.0, both executables, the profile and shortcuts."
+    echo "Verified CozyCode 0.2.1, both executables, the profile and shortcuts."
   fi
   exit 0
 fi
@@ -127,5 +205,5 @@ shortcut > "$launcher"
 created+=("$launcher")
 verify_install
 trap - EXIT
-printf 'Installed CozyCode 0.2.0. Run "%s/cozycode" or open CozyCode from the applications menu.\n' "$bin"
+printf 'Installed CozyCode 0.2.1. Run "%s/cozycode" or open CozyCode from the applications menu.\n' "$bin"
 case :$PATH: in *:"$bin":*) ;; *) echo 'Add $HOME/.local/bin to PATH for the short command.' ;; esac

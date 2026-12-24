@@ -19,6 +19,7 @@ const profileOnly = process.argv.includes("--profile-only")
 const args = process.argv.slice(2).filter(arg => !["--benchmark", "--catalog", "--profile-only"].includes(arg))
 const timeline = process.argv.includes("--timeline")
 const previewInTimeline = timeline && process.argv.includes("--updates")
+const narrated = timeline && process.argv.includes("--narrated")
 const desktop = args[0] === "--desktop"
   ? path.resolve(args[1] || path.join(process.env.LOCALAPPDATA, "Programs", "CozyCode"))
   : undefined
@@ -69,12 +70,13 @@ const server = createServer(async (req, res) => {
       calls.push({ index: calls.length, id: "c" + turn + "_" + calls.length, type: "function",
         function: { name, arguments: JSON.stringify(args) } })
     }
+    let commentary
     if (tools.length) {
       turn++
       if (turn === 1) requestBytes = Buffer.byteLength(source)
       const context = input.messages.filter(m => m.role === "system" || m.role === "user").map(m => JSON.stringify(m.content)).join("\n")
       const results = input.messages.filter(m => m.role === "tool").map(m => JSON.stringify(m.content)).join("\n")
-      await fixture(turn, context, results, call, tools, input.messages, Buffer.byteLength(source))
+      commentary = await fixture(turn, context, results, call, tools, input.messages, Buffer.byteLength(source))
     }
 
     const packet = { id: "fixture_" + turn, object: "chat.completion", created: 1, model: input.model || model }
@@ -85,7 +87,8 @@ const server = createServer(async (req, res) => {
       return res.end(JSON.stringify({ ...packet, choices: [{ index: 0, message: { role: "assistant", ...delta }, finish_reason: finish }] }))
     }
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" })
-    for (const [part, reason] of [[{ role: "assistant" }, null], [delta, null], [{}, finish]]) {
+    const preface = typeof commentary === "string" ? [[{content: commentary}, null]] : []
+    for (const [part, reason] of [[{ role: "assistant" }, null], ...preface, [delta, null], [{}, finish]]) {
       res.write("data: " + JSON.stringify({ ...packet, object: "chat.completion.chunk",
         choices: [{ index: 0, delta: part, finish_reason: reason }] }) + "\n\n")
     }
@@ -188,19 +191,194 @@ async function run(prompt, steps, handler, options = [], transcript = false, rou
   fixture = handler
   errors = []
   const connection = service?.url ? ["--server", service.url] : ["--standalone"]
+  // The unpatched loop launches twelve shells, including cold PowerShell starts.
+  const timeout = service?.timeout ?? 90_000
   const proc = spawn(service?.executable ?? executable, ["run", ...connection, "--title", "Local check", "--model", "test/" + route,
-    ...(format === "json" ? ["--format", "json"] : []), ...options, prompt], { cwd: work, env: service?.env ?? env, windowsHide: true, stdio: ["ignore", transcript ? "pipe" : "ignore", "pipe"], timeout: 90000 })
+    ...(format === "json" ? ["--format", "json"] : []), ...options, prompt], { cwd: work, env: service?.env ?? env, windowsHide: true, stdio: ["ignore", transcript ? "pipe" : "ignore", "pipe"], timeout })
   let stdout = ""
   let stderr = ""
   if (transcript) proc.stdout.setEncoding("utf8").on("data", chunk => { stdout += chunk; observe?.(stdout, stderr) })
   proc.stderr.setEncoding("utf8").on("data", chunk => { stderr = (stderr + chunk).slice(-600); observe?.(stdout, stderr) })
   const [code] = await once(proc, "close")
   if (errors.length) throw errors[0]
-  assert.equal(code, 0, stderr || "The CLI failed")
+  if (service?.stopped) assert(code !== null && code !== 0, "Expected a bounded stop. " + stdout.slice(-300))
+  else assert.equal(code, 0, stderr || "The CLI failed")
   assert.equal(turn, steps, "Unexpected number of model requests")
   if (format === "default") return stdout
   if (transcript) return stdout.trim().split(/\r?\n/).map(line => JSON.parse(line))
   return requestBytes
+}
+
+// Compare an intentionally stubborn, finite stream of bad requests. Neither
+// side is credited with solving the task. This measures the cost of a loop.
+async function loopBenchmark(stock) {
+  assert(fs.existsSync(stock) && stock !== executable, "Supply a stock 2.6.6 executable")
+  const folder = path.join(work, "Studio Library")
+  put(path.join(folder, "report.md"), "UNOPENED\n")
+  const wrong = path.join(work, " Library")
+  assert(!/['"$\x60\r\n]/.test(wrong), "Use a simple temporary home for the shell fixture")
+  const prompt = "List the contents of '" + folder + "' and identify the report."
+  const commands = process.platform === "win32" ? [
+    "Get-ChildItem -LiteralPath '" + wrong + "'",
+    'Get-Item -Path "' + wrong + '"',
+    "$p = Join-Path '" + work + "' ' Library'; Test-Path $p",
+    "$dir = '" + work + "' + [char]92 + ' Library'; Get-ChildItem $dir",
+    "$d = [System.IO.Path]::Combine('" + work + "', ' Library'); Get-Item $d",
+    "Resolve-Path '" + wrong + "'",
+    "Test-Path '" + wrong + "'",
+    "Get-ChildItem '" + wrong + "' | Select-Object Name",
+    "Get-Item -LiteralPath '" + wrong + "'",
+    "Get-ChildItem '" + wrong + "' -File",
+    "[System.IO.Directory]::Exists('" + wrong + "')",
+    "Get-ChildItem -Path '" + wrong + "' -Name",
+  ] : ["ls --", "stat", "ls -la", "ls -A", "ls -d", "ls -1", "ls -F", "ls -l", "stat --", "ls -a", "ls -al", "ls -t"]
+    .map(command => command + " '" + wrong + "'")
+  for (const [label, binary] of [["OpenCode",stock], ["CozyCode", executable]]) {
+    const patched = label === "CozyCode"
+    if (patched) fs.cpSync(profile, config, {recursive:true})
+    let total = 0
+    const requests = patched ? 4 : commands.length + 1
+    const events = await run(prompt, requests, (step, context, results, call, tools, messages, bytes) => {
+      assert(step <= requests, "Unexpected continuation beyond the retry boundary")
+      assert(!JSON.stringify(messages).includes("CozyCode · "))
+      assert.doesNotMatch(results,/UNOPENED/)
+      total += bytes
+      if (step <= commands.length) call("shell",{command:commands[step-1]})
+    }, [], true, model, "json", undefined, { executable: binary, stopped: patched, timeout: 240_000 })
+    const parts = events.filter(e=>e.type === "tool_use").map(e=>e.part)
+    const completed = parts.filter(p=>p.tool === "shell" && p.state.status === "completed").length
+    const skipped = parts.filter(p=>p.tool === "shell" && p.state.status === "error" && p.state.error.includes("skipped a repeated failed lookup")).length
+    assert.equal(completed,patched ? 1 : commands.length)
+    assert.equal(skipped,patched ? 3 : 0)
+    if (patched) assert.match(JSON.stringify(events),/CozyCode stopped this turn/)
+    console.log(label, "requests",requests, "shell processes",completed, "skipped",skipped, "input bytes",total)
+  }
+}
+
+async function delayedOpening() {
+  let release
+  const emitted = new Promise(resolve => { release = resolve })
+  const observe = stdout => {
+    if (stdout.includes("preparing its first response")) release(true)
+  }
+  const log = await run("Read the timeout and verify its unit.", 2, async (step, context, results, call) => {
+    assert(!context.includes("preparing its first response"))
+    if (step === 1) {
+      // No model response is sent until the local status has arrived.
+      assert(await Promise.race([emitted, delay(8_000, false, {ref:false})]), "No local update during slow startup")
+      call("read", {path:"settings.txt"})
+      call("read", {path:"notes.txt"})
+    } else assert.match(results,/timeout = 12/)
+  }, [], true, model, "json", observe)
+  assert.equal(log.filter(e=>e.type === "progress" && e.text.includes("preparing its first response")).length, 1)
+  assert(!log.some(e=>e.type === "progress" && e.text.includes("reading the requested files")))
+  const quiet = await run("Read settings.txt and return only the answer.", 2, async (step, context, results, call) => {
+    if (step === 1) {
+      await delay(3500)
+      call("read", {path:"settings.txt"})
+    }
+  }, [], true)
+  assert(!quiet.some(e=>e.type === "progress"))
+  console.log("OK  Slow first response produced one visible notice before the model replied. A quiet turn stayed quiet.")
+}
+
+async function deniedReference(wanted, commands, ref) {
+  const file = path.join(config,"opencode.json")
+  const original = fs.readFileSync(file, "utf8")
+  const settings = JSON.parse(original)
+  settings.permissions = [{action: "read",resource: "*report.md", effect:"deny"}]
+  put(file,JSON.stringify(settings))
+  try {
+    await run(wanted, 3, (step, context, results, call) => {
+      if (step === 1) return call("shell", {command:commands[0]})
+      if (step === 2) {
+        assert.match(context, /cozy-request:\/\/1/)
+        return call("read",{path:ref+"/report.md"})
+      }
+      assert.doesNotMatch(results,/CONFIRMED_4099/)
+      assert.match(results,/denied|blocked|permission|forbidden|not allowed|rejected/i)
+    })
+  } finally { put(file,original) }
+  console.log("OK  A denied file stayed inaccessible through its read reference.")
+}
+
+// Real files and tools, a scripted provider. No private paths, live accounts or keys.
+async function recover() {
+  fs.cpSync(profile, config, { recursive: true })
+  const folder = path.join(work, "Studio Library")
+  const bad = path.join(work, " Library")
+  const wanted = "Read the report in " + JSON.stringify(folder).replaceAll("\\\\", "\\") + " and explain what you found."
+  const ref = "cozy-request://1"
+  put(path.join(folder, "report.md"), "CONFIRMED_4099\n")
+  put(path.join(work, "Decoy Library", "report.md"), "WRONG_3599\n")
+  const before = fs.readdirSync(work, { recursive: true }).sort()
+  const commands = process.platform === "win32" ? [
+    "Get-ChildItem -LiteralPath '" + bad + "'",
+    "Get-ChildItem -Path \"" + bad + "\" | Select-Object Name",
+    "$folder = Join-Path '" + work + "' ' Library'; Test-Path $folder",
+    "$dir = '" + work + "' + [char]92 + ' Library'; Get-ChildItem $dir",
+  ] : ["ls -- '" + bad + "'", 'stat "' + bad + '"', "ls -l '" + bad + "'", "ls -a '" + bad + "'"]
+  const entries = await run(wanted, 5, (step, context, results, call, tools, messages) => {
+    assert(!JSON.stringify(messages).includes("CozyCode · "))
+    assert.doesNotMatch(results, /WRONG_3599/)
+    if (step === 1) return call("shell", { command: commands[0] })
+    if (step === 2) {
+      assert.match(context, /cozy-request:\/\/1/, "No path reference after a missing lookup. Received " + results.slice(0, 360))
+      assert.match(context, /what you learned or what failed/)
+      return call("shell", { command: commands[1] })
+    }
+    if (step === 3) {
+      assert.match(results, /CozyCode skipped a repeated failed lookup/)
+      return call("read", { path: ref })
+    }
+    if (step === 4) {
+      assert.match(results, /report\.md/)
+      return call("read", { path: ref + "/report.md" })
+    }
+    assert.match(results, /CONFIRMED_4099/)
+    assert.equal(messages.filter(m => m.role === "user").length, 1)
+  }, [], true)
+  const notices = entries.filter(row => row.type === "progress")
+  if (!profileOnly) {
+    const visible = notices.map(row => row.text).join("\n")
+    assert.match(visible, /lost part of the name/)
+    assert.match(visible, /skipped another lookup/)
+    assert.match(visible, /opened the exact path/)
+    assert(!visible.includes(work) && !visible.includes("CONFIRMED_4099"))
+    assert(entries.indexOf(notices[0]) < entries.findIndex(e => e.type === "step_start"), "Expected the opener above the first silent tool group")
+    assert(entries.indexOf(notices.at(-1)) < entries.findIndex(e => e.type === "text"))
+  }
+  const uses = entries.filter(row => row.type === "tool_use").map(row => row.part)
+  assert.equal(uses.filter(p => p.tool === "shell" && p.state.status === "completed").length, 1)
+  assert.equal(uses.filter(p => p.tool === "shell" && p.state.status === "error").length, 1)
+  assert.equal(uses.filter(p => p.tool === "read" && p.state.status === "completed").length, 2)
+  console.log("OK  One malformed shell lookup ran. A variant was skipped. The exact folder and file opened with read.")
+  await deniedReference(wanted,commands,ref)
+  if (!profileOnly) await delayedOpening()
+  const stalled = await run(wanted, 4, (step, context, results, call) => {
+    assert(step <= 4, "The turn continued after the local limit")
+    call("shell", { command: commands[step-1] })
+  }, [], true, model, "json", undefined, { stopped: true })
+  assert.equal(stalled.filter(e => e.type === "tool_use" && e.part.state.status === "completed").length, 1)
+  assert.match(JSON.stringify(stalled), /CozyCode stopped this turn/)
+  console.log("OK  A model ignoring three corrections stopped before its fifth request. One shell process ran.")
+  const out = await run("Read the setting, then explain it.", 3, (step, context, results, call) => {
+    if (step === 1) {
+      call("read", {path:"settings.txt"})
+      return "I’ll read the timeout setting first."
+    }
+    if (step === 2) {
+      assert.match(results, /timeout = 12/)
+      call("read", {path:"notes.txt"})
+      return "The timeout is 12. I’ll check which unit it uses."
+    }
+    assert.match(results, /Use seconds/)
+  }, [], true)
+  const text = out.filter(e => e.type === "text").map(e => e.part.text)
+  assert.deepEqual(text, ["I’ll read the timeout setting first.", "The timeout is 12. I’ll check which unit it uses.", "Demo complete."])
+  assert(!out.some(e => e.type === "progress" && !e.text.includes("preparing its first response")), "Narrated reads were repeated")
+  assert.deepEqual(fs.readdirSync(work, { recursive:true }).sort(), before)
+  console.log("OK  Public model updates appeared between tools without a duplicate opener or any extra request.")
 }
 
 async function roundTrip(stock, file) {
@@ -235,7 +413,7 @@ async function roundTrip(stock, file) {
     if (s === 3) return call("read", { path: "settings.txt" })
     assert.match(results, /timeout = 20/)
   }, same, true)
-  assert.equal(middle.filter(e => e.type === "progress").length, 3)
+  assert.equal(middle.filter(e => e.type === "progress").length, 4)
   assert.equal(fs.readFileSync(file, "utf8"), "timeout = 20\n")
   const last = await run(prompts[2], 2, (s, context, results, call, tools, messages) => {
     verifyWire(messages, 3)
@@ -256,7 +434,7 @@ async function checkTimeline(gui, url, local) {
   function observe(stdout) {
     const rows = stdout.split("\n").slice(0, -1).filter(Boolean).map(line => JSON.parse(line))
     const notices = rows.filter(e => e.type === "progress")
-    if (notices.length !== (previewInTimeline ? 4 : 3)) return
+    if (!notices.at(-1)?.text?.includes("The new text is there.")) return
     ready({ session: rows.find(e => e.sessionID)?.sessionID, notices, hasText: rows.some(e => e.type === "text") })
   }
   const entries = await run("Check the current timeout in settings.txt and notes.txt, change it to 20 seconds, then verify the edit.",
@@ -265,13 +443,23 @@ async function checkTimeline(gui, url, local) {
       if (step === 1) {
         call("read", { path: "settings.txt" })
         call("read", { path: "notes.txt" })
+        if (narrated) return "I’ll check the current timeout and its unit before changing anything."
       }
-      if (step === 2) call("edit", { path: "settings.txt", oldString: "timeout = 12", newString: "timeout = 20" })
-      if (step === 3) call("read", { path: "settings.txt" })
+      if (step === 2) {
+        assert.match(results, /Use seconds/)
+        assert.match(results, /timeout = 12/)
+        call("edit", { path: "settings.txt", oldString: "timeout = 12", newString: "timeout = 20" })
+        if (narrated) return "The timeout is 12, and the notes confirm it’s in seconds. I’ll change just that setting to 20."
+      }
+      if (step === 3) {
+        call("read", { path: "settings.txt" })
+        if (narrated) return "The edit applied. I’ll read the setting back to verify it."
+      }
       if (step !== 4) return
       assert.match(results, /timeout = 20/)
       const live = await Promise.race([pending, delay(8000, undefined, { ref: false })])
-      assert(live && !live.hasText, "Expected live notices while the reply was withheld")
+      assert(live && live.hasText === narrated, "Expected live updates while the final reply was withheld")
+      assert.equal(live.notices.length, (narrated ? 1 : 4) + Number(previewInTimeline), JSON.stringify(live.notices.map(n=>n.text)))
       assert.match(live.session, /^ses/)
       if (previewInTimeline) {
         const updates = live.notices.filter(e => e.text.includes("v77.3.1"))
@@ -292,7 +480,7 @@ async function checkTimeline(gui, url, local) {
     assert(target.endsWith(".png"))
     fs.copyFileSync(snap, target, fs.constants.COPYFILE_EXCL)
   }
-  console.log("OK  Captured three progress notices" + (previewInTimeline ? " and one preview alert" : "") + " before the final answer.")
+  console.log("OK  Captured live progress" + (previewInTimeline ? " and one preview alert" : "") + " before the final answer.")
 }
 
 async function streamingNotices() {
@@ -353,8 +541,9 @@ async function projectTest() {
   assert.deepEqual(fs.readdirSync(work).sort(), before)
   if (!profileOnly) {
     const notices = log.filter(e => e.type === "progress")
-    assert.match(notices.at(0)?.text, /failed/)
-    assert.match(notices.at(-1)?.text, /command succeeded/)
+    assert.match(notices.at(0)?.text, /running the first command|preparing its first response/)
+    assert.match(notices.at(1)?.text, /failed/)
+    assert.match(notices.at(-1)?.text, /test command passed/)
   }
   console.log("OK  Real Node test failed, one JSON edit fixed it, same test passed. No helper files appeared.")
 }
@@ -494,7 +683,9 @@ async function checkAgent(configFile, file) {
     else assert.match(results, /timeout = 20/)
   }, [], true)
   if (!profileOnly) {
-    const progress = progressLog.filter(e => e.type === "progress")
+    const [opening, ...progress] = progressLog.filter(e => e.type === "progress")
+    assert.match(opening?.text, /reading the requested files|preparing its first response/)
+    assert(progressLog.indexOf(opening) < progressLog.findIndex(e => e.type === "tool_use"))
     assert.equal(progress.length, 3)
     assert.match(progress[0].text, /Read (settings\.txt and notes|notes\.txt and settings)\.txt\./)
     assert.match(progress[1].text, /Applied an edit/)
@@ -804,7 +995,12 @@ try {
     put(path.join(env.XDG_CACHE_HOME, "cozycode", "preview.json"),
       JSON.stringify({version,time:Date.now(),tag:"v77.3.1"}))
   }
-  if (args[1] === "--updates") {
+  if (args[1] === "--loop-benchmark") {
+    assert(args[2], "Specify a stock executable for comparison")
+    await loopBenchmark(path.resolve(args[2]))
+  } else if (args[1] === "--recovery") {
+    await recover()
+  } else if (args[1] === "--updates") {
     assert(!desktop && !benchmark && !profileOnly)
     fs.cpSync(profile, config, {recursive:true})
     const entries = await run("Inspect settings.txt and tell me what it says.",2,
@@ -846,5 +1042,5 @@ try {
       fs.lstatSync(home).isSymbolicLink() || fs.realpathSync(home) !== home) {
     throw new Error("Unexpected temporary path. Retained test directory.")
   }
-  fs.rmSync(home, { recursive: true, maxRetries: 4, retryDelay: 200 })
+  fs.rmSync(home, { recursive: true, maxRetries: 10, retryDelay: 250 })
 }

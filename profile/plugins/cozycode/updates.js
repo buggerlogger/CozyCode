@@ -3,7 +3,7 @@ import { basename, join } from "node:path"
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
 import { randomUUID } from "node:crypto"
 
-export const version = "0.2.0"
+export const version = "0.2.1"
 export const releases = "https://github.com/buggerlogger/CozyCode/releases"
 const endpoint = "https://api.github.com/repos/buggerlogger/CozyCode/releases?per_page=30"
 const interval = 6 * 60 * 60 * 1000

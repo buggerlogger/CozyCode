@@ -17,26 +17,55 @@ const corrections = {
   tool: "The tool failed. Review its error and inputs before trying a different operation. Do not assume it succeeded.",
 }
 
-export function recoveryKind(event) {
-  if (event.agent !== "build") return
-  const shell = event.tool === "shell"
+export function exitCode(event) {
+  return event.result?.output?.exitCode ?? event.result?.metadata?.exit
+}
+
+export function diagnostics(event) {
   const output = event.result?.output
-  const code = output?.exitCode
-  const codeFailed = event.tool === "execute" && (output?.error === true || event.result?.metadata?.error === true)
-  if (!codeFailed && event.status !== "error" && !(shell && Number.isInteger(code) && code !== 0)) return
-  const text = [
+  const content = event.result?.content
+  return [
     event.error?.name,
     event.error?.message,
     event.error,
-    event.result?.content,
+    ...(Array.isArray(content) ? content.slice(0, 4).map(p => (p?.type === "text" ? p.text : undefined)) : [content]),
     output?.output,
     output?.stdout,
     output?.stderr,
   ]
     .filter(x => typeof x === "string")
-    .map(x => x.slice(0, 1600))
+    .map(x => x.slice(0, 2400))
     .join("\n")
-    .toLowerCase()
+}
+
+// A PowerShell pipeline can exit zero after a non-terminating path error.
+// Do not classify arbitrary text read from a file, or any running shell.
+function missedLookup(event, text) {
+  const cmd = event.input?.command
+  if (
+    typeof cmd !== "string" ||
+    !/\b(?:(?:Get-(?:ChildItem|Item|Content)|Resolve-Path|Test-Path)\b|\[(?:System\.)?IO\.Directory\])/i.test(cmd)
+  )
+    return false
+  if (
+    /^(?:(?:Get-(?:ChildItem|Item|Content)|Resolve-Path)\s*:\s*Cannot find (?:the )?path\b|\s*\+\s*(?:CategoryInfo\s*:\s*ObjectNotFound|FullyQualifiedErrorId\s*:\s*(?:PathNotFound|ItemNotFound|DirectoryNotFoundException)))/im.test(
+      text,
+    )
+  )
+    return true
+  return /(?:^|[;\n])\s*Test-Path\b[^;\n]+;?\s*$/i.test(cmd) && /^(?:False\s*)+(?:Exit code:\s*0)?$/i.test(text.trim())
+}
+
+export function recoveryKind(event) {
+  if (event.agent !== "build") return
+  const shell = event.tool === "shell"
+  const output = event.result?.output
+  const code = exitCode(event)
+  const codeFailed = event.tool === "execute" && (output?.error === true || event.result?.metadata?.error === true)
+  const failed = codeFailed || event.status === "error" || (shell && Number.isInteger(code) && code !== 0)
+  if (!failed && !(shell && code === 0)) return
+  const text = diagnostics(event).toLowerCase()
+  if (!failed) return missedLookup(event, text) ? "missing" : undefined
   if (/aborterror|operation (?:was )?cancelled|interrupted by user/.test(text)) return
   if (/denied|permission|eacces|not permitted|not allowed|rejected by user/.test(text)) return "denied"
   if (/timed? ?out|timeout/.test(text)) return "timeout"
@@ -49,7 +78,11 @@ export function recoveryKind(event) {
     return "quoting"
   if (shell && (code === 127 || /command not found|is not recognized|commandnotfound|executable not found/.test(text)))
     return "executable"
-  if (/enoent|no such file|path not found|cannot find (?:the )?path|file not found|does not exist/.test(text))
+  if (
+    /enoent|no such file|path not found|cannot find (?:the )?path|file not found|does not exist|pathnotfound|directorynotfoundexception|could not find a part of the path/.test(
+      text,
+    )
+  )
     return "missing"
   if (event.tool === "edit" || event.tool === "patch") return "conflict"
   if (shell && /assertionerror|tests? failed|failed tests?|not ok [0-9]|failures?: [1-9]|error ts[0-9]/.test(text))
@@ -62,6 +95,7 @@ export function rememberFailure(state, event) {
   if (!kind) return
   state.corrections ??= new Set()
   if (kind === "denied" || state.corrections.size < 2) state.corrections.add(kind)
+  return kind
 }
 
 export function takeFeedback(state) {

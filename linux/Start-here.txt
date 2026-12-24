@@ -1,10 +1,12 @@
-CozyCode 0.2.0 preview for Linux x64
+CozyCode 0.2.1 preview for Linux x64
 Based on OpenCode 2.6.6. Tested on Ubuntu 24.04 in WSL2.
 The desktop requires glibc 2.39 or newer and a graphical session.
 Use getconf GNU_LIBC_VERSION to see your glibc version.
 
 Extract the archive, open the extracted folder in a terminal and run ./install.sh
 as your regular user. No sudo, package manager or network access is required for setup.
+The same script upgrades a verified v0.2.0 installation in place. Save your work
+and close CozyCode and OpenCode sessions before upgrading.
 Run ~/.local/bin/cozycode --standalone or launch CozyCode in the applications menu.
 If ~/.local/bin is already on PATH, you can use cozycode and cozycode-desktop.
 For the web client, run cozycode serve and open the printed local address.
@@ -12,6 +14,9 @@ For the web client, run cozycode serve and open the printed local address.
 Choose your own model provider. Existing OpenCode settings and sessions carry over.
 The shared profile also loads CozyCode's plugin in OpenCode. Avoid running two
 different desktop versions at once. Provider charges and normal permissions apply.
+
+Ask for "only the answer" to skip progress notices. Quote folder paths with spaces.
+The read tool can reuse the full spelling. Repeated failures can stop the current turn.
 
 Use /plan to propose and review work. Use /skill-settings to adjust visibility,
 /usage for token estimates and /rewind for a reversible summary. Completion checks

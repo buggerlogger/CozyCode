@@ -5,9 +5,10 @@ import { rewindStore } from "./rewind.js"
 import { basename, dirname, relative, resolve } from "node:path"
 import { existsSync } from "node:fs"
 import { eligible, needsSearch, registerSearch, route } from "./catalog.js"
-import { announce, completed, hideNotices, progressFor } from "./progress.js"
+import { announce, beginning, completed, hideNotices, listenForText, progressFor, tellUser } from "./progress.js"
 import { updateWatcher } from "./updates.js"
-import { rememberFailure, takeFeedback } from "./recovery.js"
+import { checkStall, observeLookup, preventLoop, recoveryGuide } from "./guard.js"
+import { exitCode, rememberFailure, takeFeedback } from "./recovery.js"
 import { shortenTools } from "./tools.js"
 
 const brand = "CozyCode"
@@ -165,13 +166,14 @@ function guide(request, state) {
   lines.push("Use direct tools and in-memory calculations. Stop once the evidence answers a lookup.")
   if (canChange) lines.push("Avoid disposable helpers. Create requested deliverables. Verify changes, then finish.")
   if (state?.progress) {
-    lines.push("Briefly introduce multi-step work before using tools. After reading, share the key finding and next action before editing. Skip routine narration and respect output constraints.")
+    beginning(state.progress, request)
+    lines.push(tellUser(state.progress))
   }
   if (state?.pending.size && state.reminders > 0) {
     state.reminders--
     lines.push("A helper write was skipped. Its contents were never saved. Do not read, edit or run the proposed file. Work from confirmed inputs only. If a required input is missing, say so.")
   }
-  lines.push(...takeFeedback(state))
+  lines.push(...takeFeedback(state), ...recoveryGuide(state))
   if (state?.shellFailures >= 2 && state.shellReminders > 0) {
     state.shellReminders--
     lines.push("Two shell attempts returned errors or nonzero exits. Stop repeating failed commands. Evaluate the actual results before acting. If blocked, report the failure honestly.")
@@ -189,6 +191,7 @@ export default {
     const rewind = rewindStore(ctx)
     const skills = manager(ctx)
     const ui = await commands(ctx, turns, skills, rewind)
+    const stopListening = listenForText(ctx, turns)
     let rows = new Map()
     let registered
     let search
@@ -247,6 +250,7 @@ export default {
 
     await ctx.session.hook("experimental.step", async event => {
       const state = turns.get(event.sessionID)
+      if (state?.agent === "build") checkStall(state)
       const progress = state?.progress
       for (const { row, agent } of state?.manual.splice(0) ?? []) {
         const current = skills.allowed(row.id, true)
@@ -265,6 +269,7 @@ export default {
     await ctx.session.hook("experimental.idle", async event => {
       const state = turns.get(event.sessionID)
       if (!state || event.background?.some(job => job.sessionID === event.sessionID)) return
+      if (state.progress) state.progress.check = undefined
       if (state.agent === "plan") return ui.ready?.(event.sessionID)
       await verify(state, event.sessionID, "stop")
     })
@@ -296,6 +301,7 @@ export default {
       if (typeof event.codemode !== "boolean" || event.agent !== "build") return
       const state = turns.get(event.sessionID)
       if (!state) return
+      preventLoop(state, event)
       if (finishingTodo(event)) await verify(state, event.sessionID, "task")
       if (event.tool === "read" || event.tool === "edit") {
         if (!state.pending.size || typeof event.input?.path !== "string") return
@@ -349,12 +355,13 @@ export default {
       if (typeof event.codemode !== "boolean" || event.agent !== "build") return
       if (!state) return
       trackChanges(state, event)
-      rememberFailure(state, event)
-      completed(state.progress, event)
+      const failure = rememberFailure(state, event)
+      observeLookup(state, event, failure)
+      completed(state.progress, event, failure)
       if (event.tool === "shell") {
         // A completed process can have a failing exit status. A running one has no exit code.
-        const code = event.result?.output?.exitCode
-        if (code === 0) state.shellFailures = 0
+        const code = exitCode(event)
+        if (!failure && code === 0) state.shellFailures = 0
         else if (event.status === "error" || Number.isInteger(code)) {
           state.shellFailures++
           state.shellReminders = 2
@@ -367,7 +374,7 @@ export default {
     })
     return () => {
       for (const state of turns.values()) state.cancel.abort()
-      return ui.close?.()
+      return Promise.all([stopListening?.(), ui.close?.()])
     }
   },
 }

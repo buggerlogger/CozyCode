@@ -1,4 +1,4 @@
-# Working with CozyCode 0.2.0
+# Working with CozyCode 0.2.1
 
 Use a running CozyCode client connected to its own service. The commands below are interactive session commands. Ordinary `cozycode run --agent plan` calls remain non-interactive. The terminal, desktop and web clients share the same server-side behavior.
 
@@ -13,6 +13,25 @@ Use `/plan` without a task to enter Plan or reopen the latest plan. Ordinary age
 ![Plan review on Linux with the revised timeout tests and all three choices](../assets/plan-review.png)
 
 *Linux desktop during a [scripted local session](../test/service.mjs). The revised proposal reflects the user's feedback.*
+
+## Progress during a turn
+
+Build asks the model to explain its first step and share discoveries, problems and changes of direction before the next group of calls. This is public text in the ordinary tool-calling reply. A model can still return only tool calls. The bundled runner shows a local opening line for a silent tool, or a waiting line when the first reply takes more than three seconds. Whichever arrives first uses the opening slot. A model that has already started writing gets no extra introduction.
+
+Local updates carry the **CozyCode ·** prefix. The plugin counts actual shell processes, reports search counts, flags failures and can check whether a short replacement appears in a subsequent read of the same path. Seeing the replacement confirms that text was read back. Run the tests to check the behavior. An ordinary narrated file read needs no extra summary.
+
+Use **Compact** or **Detailed** to see notices in the desktop app. The Quiet and Messages Only presets hide them. Ask for “only the answer” or set `COZYCODE_PROGRESS=off` before starting the service to suppress local updates. This also suppresses the prompt for running commentary. The model still controls its own output. A stock service sharing the profile receives the recovery logic and batch summaries. Use the bundled service for the opening line and the three-second timer.
+
+## Missing paths and retries
+
+Suppose you ask for a report in `C:\demo\Studio Library`. The first shell command tries `C:\demo\ Library` and fails.
+
+1. CozyCode compares the failed literal lookup with the absolute path in your current request. It can identify a missing name prefix before a space when there is one clear match.
+2. The model can ask the ordinary `read` tool for an explicit, turn-local reference such as `cozy-request://1` or `cozy-request://1/report.md`. This expands to the path you supplied before the normal permission check. The model can also use the full spelling directly. No shell command is rewritten.
+3. The guard skips recognized repeats, including changes to quotes, PowerShell switches, literal joins and some empty filters. For an ordinary missing path without a unique correction, the guard allows one retry before skipping recognized repeats.
+4. Three skipped lookups of the same unresolved target stop that turn at the next step boundary. The session remains available. A new prompt starts with a fresh guard. A successful edit or recognized file change permits a fresh probe.
+
+Quote absolute paths when they contain spaces. A reference never comes from a directory listing alone. Ambiguous names, relative paths and complicated shell expressions may need clarification. The checks cover direct reads and a limited set of shell lookups, including nested calls observed in Code Mode. Commands already dispatched together can finish before the first error is known. Other commands and unrecognized failures remain subject to the host’s normal limits.
 
 ## Recovery after a tool fails
 

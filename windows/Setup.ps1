@@ -8,7 +8,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$version = '0.2.0'
+$version = '0.2.1'
 $source = [IO.Path]::GetFullPath($PSScriptRoot)
 if ($env:OS -ne 'Windows_NT' -or !$env:PROCESSOR_ARCHITECTURE) { throw 'This release is for Windows x64.' }
 if (!$TestHome) {
@@ -57,6 +57,8 @@ $legacyKeys = @($files.Keys)
 foreach ($rel in @('commands.js','skills.js','rewind.js','recovery.js','verification.js','usage.js','updates.js')) {
     $files.Add("profile/plugins/cozycode/$rel", (Join-Path $plugin $rel))
 }
+$previewKeys = @($files.Keys)
+$files.Add('profile/plugins/cozycode/guard.js', (Join-Path $plugin 'guard.js'))
 function Confirm-CozyPath([string]$Path) {
     $full = [IO.Path]::GetFullPath($Path)
     if (!$full.StartsWith($userRoot + '\',[StringComparison]::OrdinalIgnoreCase)) {
@@ -121,8 +123,12 @@ function Get-CozyPayload {
     }
     return $selected
 }
-function Assert-CozyClosed {
-    foreach ($exe in @($gui, $cli, $files['app/opencode-cli.exe'])) {
+function Assert-CozyClosed($Replacement = $null) {
+    foreach ($key in @('app/CozyCode.exe', 'bin', 'app/opencode-cli.exe')) {
+        # The verified renderer can be shared by two previews. Only request
+        # an exclusive handle for an executable this operation will change.
+        if ($Replacement -and $installed.files.$key -eq $Replacement[$key]) { continue }
+        $exe = $files[$key]
         if (!(Test-Path -LiteralPath $exe)) { continue }
         try { [IO.File]::Open($exe,'Open','ReadWrite','None').Dispose() }
         catch { throw 'Quit CozyCode and its local service before changing the installation.' }
@@ -132,8 +138,8 @@ function Assert-CozyClosed {
 # new byte beside its destination. Replace the manifest last and retain per-file
 # backups until every replacement succeeds. Shortcuts and PATH stay in place.
 function Update-CozyInstall {
-    Assert-CozyClosed
     $selected = Get-CozyPayload
+    Assert-CozyClosed $selected
     $pending = [Collections.Generic.List[object]]::new()
     $applied = [Collections.Generic.Stack[object]]::new()
     $suffix = '.cozy-' + [guid]::NewGuid().ToString('N')
@@ -181,13 +187,15 @@ function Update-CozyInstall {
     }
     foreach ($step in $applied) { if ($step.Replace) { [IO.File]::Delete($step.Old) } }
     Write-Host "Updated CozyCode from $($installed.version) to $version. Settings and sessions are unchanged."
+    Write-Host "Reopen CozyCode after finishing any active sessions to use the new service."
 }
 foreach ($file in @($files.Values) + $links + @($stateFile)) { Confirm-CozyPath $file }
 $shell = New-Object -ComObject WScript.Shell
 
 if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
     $installed = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
-    $upgrade = $Mode -eq 'Install' -and $installed.version -eq '0.1.0'
+    $upgrade = $Mode -eq 'Install' -and $installed.version -in @('0.1.0','0.2.0')
+    if ($installed.version -eq '0.2.0') { $legacyKeys = $previewKeys }
     if ((!$upgrade -and $installed.version -ne $version) -or $installed.addedPath -isnot [bool]) {
         throw 'Check the existing CozyCode version before continuing.'
     }

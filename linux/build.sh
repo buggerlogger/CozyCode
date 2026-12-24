@@ -67,5 +67,5 @@ if [[ $mode = --headless ]]; then
   printf 'Built %s\n' "$out/cozycode"
 else
   bash "$repo/linux/package.sh" "$out/native/release-quick/opencode-desktop" "$cli" \
-    "$src/packages/desktop/THIRD_PARTY_NOTICES.md" "$out/CozyCode-v0.2.0-linux-x64"
+    "$src/packages/desktop/THIRD_PARTY_NOTICES.md" "$out/CozyCode-v0.2.1-linux-x64"
 fi

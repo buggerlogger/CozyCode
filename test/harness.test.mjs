@@ -35,12 +35,12 @@ test("errors and running commands do not claim success", () => {
   const shell = code => ({ tool: "shell", result: { output: { exitCode: code } } })
   assert.deepEqual(batch(state, 10, shell(undefined)), [])
   assert.match(batch(state, 20, shell(2))[0].description, /failed/)
-  assert.match(batch(state, 30, shell(0))[0].description, /succeeded/)
+  assert.match(batch(state, 30, shell(0))[0].description, /Ran 1 shell command/)
   assert.match(batch(state, 40, { ...read("a.ts"), status: "error" })[0].description, /failed/)
   assert.deepEqual(batch(state, 50, { tool: "read", agent: "plan" }, { tool: "grep", codemode: true }), [])
 })
 
-test("quiet output, Arabic feedback and the per-turn cap", () => {
+test("quiet output, Arabic feedback and the rolling update limit", () => {
   for (const prompt of ["Return only the answer", "Only the answer", "Output only JSON", "No progress", "افحص بدون شرح", "النتيجة بس"]) {
     assert.equal(progressFor(prompt, "on"), undefined)
   }
@@ -49,7 +49,8 @@ test("quiet output, Arabic feedback and the per-turn cap", () => {
   const state = progressFor("اقرأ الإعدادات", "on")
   assert.match(batch(state, 1, read("file.rs"))[0].description, /قرأت/)
   for (let n = 1; n <= 7; n++) assert.equal(batch(state, n * 35_000, read("file.rs")).length, 1)
-  assert.deepEqual(batch(state, 999_000, read("file.rs")), [])
+  assert.deepEqual(batch(state, 280_000, read("file.rs")), [])
+  assert.equal(batch(state, 305_000, read("file.rs")).length, 1)
 })
 
 test("other messages survive progress filtering, including user text that mimics a notice", () => {

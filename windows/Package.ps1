@@ -23,7 +23,7 @@ $inputs = [ordered]@{
 foreach ($file in @('Start-here.txt','Install.cmd','Uninstall.cmd','Setup.ps1')) {
     $inputs.Add($file, (Join-Path $PSScriptRoot $file))
 }
-foreach ($file in @('index.js','catalog.js','progress.js','tools.js','tui.js','commands.js','skills.js','rewind.js','recovery.js','verification.js','usage.js','updates.js','package.json','gui/init.js','gui/plugin.toml')) {
+foreach ($file in @('index.js','catalog.js','progress.js','tools.js','tui.js','commands.js','skills.js','rewind.js','recovery.js','guard.js','verification.js','usage.js','updates.js','package.json','gui/init.js','gui/plugin.toml')) {
     $rel = "profile/plugins/cozycode/$file"
     $inputs.Add($rel, (Join-Path $project $rel))
 }

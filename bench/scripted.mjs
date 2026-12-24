@@ -40,7 +40,7 @@ for (const suite of suites) {
       console.log(suite, task.id, variant, result.calls.length, "requests,", bytes, "bytes,", result.noticesBeforeFinal, "progress messages")
       assert(result.pass, "Fixture checks failed " + JSON.stringify(result.checks))
       assert.equal(result.toolErrors, 0)
-      assert.equal(result.noticesBeforeFinal, variant === "stock" ? 0 : task.target ? 3 : 1)
+      assert.equal(result.noticesBeforeFinal, variant === "stock" ? 0 : task.target ? 4 : 2)
       pair.push({ ...result, bytes })
     }
     assert.deepEqual(pair[0].tools, pair[1].tools)

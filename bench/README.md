@@ -30,6 +30,8 @@ $stock = 'C:\tools\stock\opencode.exe'
 $cozy = 'C:\tools\CozyCode\app\opencode-cli.exe'
 npm test
 node bench/scripted.mjs $stock $cozy
+node test/smoke.mjs $cozy --recovery
+node test/smoke.mjs $cozy --loop-benchmark $stock
 node test/smoke.mjs $cozy
 node test/smoke.mjs --catalog $cozy
 node test/smoke.mjs --benchmark $cozy
@@ -37,18 +39,40 @@ node test/smoke.mjs --benchmark $cozy
 
 The local model stub drives identical operations with the same final result. The console reports serialized request **bytes**. The separate `--benchmark` case uses an exaggerated catalog of 810 visible entries to exercise search and permissions. Its byte reduction is not a token or billing estimate.
 
-### What the offline suite measured on the release CLI
+### Failed path replay
+
+The Windows v0.2.1 check used the same local provider, disposable project, absolute path and command sequence on both clients. The fixture asks for a real folder named `Studio Library`, then drops the first word in each attempted lookup. Its twelve variants use different quoting, flags, joins and PowerShell commands. The provider intentionally ignores corrections. The stock run ends with a scripted response after all twelve attempts. CozyCode stops the turn when three attempts at the same target have been skipped.
+
+| Windows x64 | Provider requests | Shell processes | Skipped retries | Total request bytes |
+|---|---:|---:|---:|---:|
+| OpenCode 2.6.6 | 13 | 12 | 0 | 343,658 |
+| CozyCode 0.2.1 | 4 | 1 | 3 | 71,947 |
+
+Neither run solves the task. This test measures how much work a repeated failure can consume. Paths and diagnostic text affect byte counts. The separate `--recovery` check follows the suggestion, confirms the correct file's contents, rules out a decoy and tests a denied read. It also checks a slow first response, a quiet request and public updates between tool calls.
+
+### Live progress check
+
+On Windows we ran the [edit fixture](fixtures.mjs) once per model through an OpenAI-compatible provider with the v0.2.1 package and a clean profile. Each run read both source and contract, changed only the readiness route, read it back and returned the right path. The runner verified every byte. Counts include cached and generated tokens reported by the provider.
+
+| Model | Requests | Reported tokens | First update | Final text | Model text before the answer | Local notices |
+|---|---:|---:|---:|---:|---|---:|
+| DeepSeek v4.1 Flash Fast | 4 | 8,899 | 9.5 s | 24.7 s | Opening and finding | 2 |
+| MiniMax M3.1 Flash | 4 | 9,169 | 10.0 s | 121.3 s | Opening | 3 |
+
+Both first updates came from the local timer. Times include process startup and measure complete CLI events. The three-second timer begins when the model step starts. Startup, machine load and provider latency vary. These two runs have no stock control and cannot establish savings. The paired token study in [RESULTS.md](RESULTS.md) covers the earlier candidate.
+
+### What the offline suite measured on the Windows v0.2.1 CLI
 
 These are **request bytes**, summed across the fixed sequence. Both clients made the same tool calls, produced identical files and passed the same checks. They used the same number of requests for each task. The [live report](RESULTS.md) shows how model choices can change that picture.
 
 | Profile | Task | Requests per build | OpenCode bytes | CozyCode bytes |
 |---|---|---:|---:|---:|
-| Clean | Lookup | 2 | 13,584 | 12,664 |
-| Clean | Edit and verify | 4 | 37,439 | 32,303 |
-| 72 extra skills | Lookup | 2 | 88,572 | 15,714 |
-| 72 extra skills | Edit and verify | 4 | 187,415 | 38,403 |
+| Clean | Lookup | 2 | 13,584 | 12,733 |
+| Clean | Edit and verify | 4 | 37,439 | 32,496 |
+| 72 extra skills | Lookup | 2 | 88,572 | 15,783 |
+| 72 extra skills | Edit and verify | 4 | 187,415 | 38,596 |
 
-The separate 810-entry test used 1,774,026 bytes with descriptions, 224,462 with inline IDs and 71,794 with search on demand. It varied the plug-in mode on the same executable. It makes no requests to an external provider.
+The separate 810-entry test used 1,774,026 bytes with descriptions, 224,655 with inline IDs and 71,987 with search on demand. It varied the plug-in mode on the same executable. It makes no requests to an external provider.
 
 ## Live run
 

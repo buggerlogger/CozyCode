@@ -31,7 +31,7 @@ pwsh -NoProfile -File .\windows\Build.ps1 -Output D:\cozy-cli -Headless
 pwsh -NoProfile -File .\windows\Build.ps1 -Output D:\cozy-release -Jobs 2
 ```
 
-The full build writes `CozyCode-v0.2.0-windows-x64.zip`, an adjacent checksum file and the unpacked directory. The CLI inside the desktop folder retains the filename `opencode-cli.exe` for the local service. The installer copies it to `~\.local\bin\cozycode.exe`. The public release number is 0.2.0. The CLI reports `cozycode v2.6.6` to retain the upstream service version.
+The full build writes `CozyCode-v0.2.1-windows-x64.zip`, an adjacent checksum file and the unpacked directory. The CLI inside the desktop folder retains the filename `opencode-cli.exe` for the local service. The installer copies it to `~\.local\bin\cozycode.exe`. The public release number is 0.2.1. The CLI reports `cozycode v2.6.6` to retain the upstream service version.
 
 Use `-LocalSource C:\path\to\opencode` to reuse a Git clone containing the original tag. This option adds a detached worktree in the output folder. It leaves the source branch and working files intact. A partial clone may still download missing Git objects.
 
@@ -40,14 +40,16 @@ The terminal component normally obtains the pinned Zig compiler. If extraction t
 ## Verify
 
 ```powershell
-$bundle = 'D:\cozy-release\CozyCode-v0.2.0-windows-x64'
+$bundle = 'D:\cozy-release\CozyCode-v0.2.1-windows-x64'
 npm test
 node test/service.mjs "$bundle\app\opencode-cli.exe"
 node test/smoke.mjs "$bundle\app\opencode-cli.exe" --updates
+node test/smoke.mjs "$bundle\app\opencode-cli.exe" --recovery
 node test/smoke.mjs --desktop "$bundle\app"
 $env:COZYCODE_LIVE_PNG = "$env:TEMP\CozyCode-live.png"
 node test/smoke.mjs --desktop "$bundle\app" --timeline
 Remove-Item Env:COZYCODE_LIVE_PNG
+node test/smoke.mjs --desktop "$bundle\app" --timeline --narrated
 powershell.exe -NoProfile -File .\test\installer.ps1 -Bundle $bundle
 node bench/report.mjs --check
 ```
@@ -82,7 +84,7 @@ bash linux/build.sh "$HOME/cozy-cli" --headless
 bash linux/build.sh "$HOME/cozy-release"
 ```
 
-The first prepares and checks the patch. The second builds a terminal-only executable without the native or web renderers. The last command builds the web client, Rust desktop, CLI and a `CozyCode-v0.2.0-linux-x64.tar.gz` archive with a separate SHA-256 file. To clone locally, set `COZYCODE_LOCAL_SOURCE` to an existing repository with the upstream tag. To reuse verified web assets from the same desktop sources, set `OPENCODE_WEB_DIR` to the directory containing the built `index.html`. Leave it unset to rebuild the web client.
+The first prepares and checks the patch. The second builds a terminal-only executable without the native or web renderers. The last command builds the web client, Rust desktop, CLI and a `CozyCode-v0.2.1-linux-x64.tar.gz` archive with a separate SHA-256 file. To clone locally, set `COZYCODE_LOCAL_SOURCE` to an existing repository with the upstream tag. To reuse verified web assets from the same desktop sources, set `OPENCODE_WEB_DIR` to the directory containing the built `index.html`. Leave it unset to rebuild the web client.
 
 ### Terminal-only builds
 
@@ -90,25 +92,27 @@ The headless commands compile the executable only. To test all the features, cop
 
 ### Preview provenance
 
-Both CLI executables were rebuilt for 0.2.0. The Windows native renderer and the web assets embedded in both CLIs reuse the matching CozyCode 0.1.0 renderer builds. The desktop sources are unchanged between these previews. The Linux desktop is a new native Rust build. The profile and service implement the new workflow features. The package scripts accept existing compiled artifacts independently of the full build scripts. The release is unsigned and builds can differ byte for byte.
+Both command-line executables were rebuilt for 0.2.1 with the new session runner. Both native desktop executables and the embedded web assets came from the previous release. Their sources are unchanged. The package scripts accept existing compiled artifacts independently of the full build scripts. The release is unsigned and builds can differ byte for byte.
 
 ### Linux checks
 
 Install Node 22.14 or newer, `util-linux` for `script`, and `xvfb`, `xauth`, `fonts-dejavu-core` and `mesa-vulkan-drivers` for headless graphics tests. Adjust the bundle path to your unpacked directory.
 
 ```bash
-bundle="$HOME/cozy-release/CozyCode-v0.2.0-linux-x64"
+bundle="$HOME/cozy-release/CozyCode-v0.2.1-linux-x64"
 cli="$bundle/app/opencode-cli"
 npm test
 node test/service.mjs "$cli"
 node test/terminal.mjs "$cli"
+node test/smoke.mjs "$cli" --recovery
 node test/smoke.mjs "$cli" --updates
 xvfb-run -a node test/smoke.mjs --desktop "$bundle/app"
 xvfb-run -a node test/smoke.mjs --desktop "$bundle/app" --timeline
+xvfb-run -a node test/smoke.mjs --desktop "$bundle/app" --timeline --narrated
 bash test/installer-linux.sh "$bundle"
 ```
 
-The service tests use isolated temporary directories, fake credentials and loopback services. They exercise plan revision and approval, skill visibility, before/from/after summaries, isolated runs, direct and nested MCP attribution, failed task closure, test recovery and exhaustion of the retry limit. The notice fixture uses a cached fictional release. The terminal test checks actual command descriptions and the startup toast. The installer tests use private homes. Neither suite updates the running user's installation.
+The `--recovery` test exercises actual shell failures in a disposable directory, including a denied read, a slow first response and a model that ignores feedback. The `--narrated` timeline supplies public text alongside tool calls. Pass a second, extracted v0.2.0 bundle to `test/installer-linux.sh` to exercise a real upgrade and rollback. The service tests use isolated temporary directories, fake credentials and loopback services. They exercise plan revision and approval, skill visibility, before/from/after summaries, isolated runs, direct and nested MCP attribution, failed task closure, test recovery and exhaustion of the retry limit. The notice fixture uses a cached fictional release. The terminal test checks actual command descriptions and the startup toast. The installer tests use private homes. Neither suite updates the running user's installation.
 
 ### Reproduce the screenshots
 

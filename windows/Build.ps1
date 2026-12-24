@@ -155,7 +155,7 @@ try {
         Write-Host 'CLI built. Copy the profile plug-in as described in README.md.'
         return
     }
-    $folder = Join-Path $root 'CozyCode-v0.2.0-windows-x64'
+    $folder = Join-Path $root 'CozyCode-v0.2.1-windows-x64'
     & (Join-Path $PSScriptRoot 'Package.ps1') -CliExe $cli -DesktopExe $gui -DesktopNotices (Join-Path $desktop 'THIRD_PARTY_NOTICES.md') -Folder $folder
     Write-Host "Built $folder.zip"
 } finally { Pop-Location }

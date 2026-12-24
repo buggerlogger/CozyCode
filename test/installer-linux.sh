@@ -43,6 +43,44 @@ bash "$setup"
 "$app/install.sh" --verify
 [[ $(realpath "$bin/cozycode") = "$app/app/opencode-cli" && $(realpath "$bin/cozycode-desktop") = "$app/app/cozycode-desktop" ]]
 [[ -x $bin/cozycode && -x $bin/cozycode-desktop && -f $launcher ]]
+# Recreate the previous layout, or exercise the actual previous package.
+if [[ -n ${2:-} ]]; then
+  "$app/install.sh" --uninstall
+  bash "$2/install.sh"
+else
+  rm -- "$plugin/guard.js"
+  sed -i '/  profile\/plugins\/cozycode\/guard.js$/d' "$app/SHA256SUMS"
+  sed -i 's/"version": "0.2.1"/"version": "0.2.0"/' "$plugin/package.json"
+  printf '%s\n' '// preview' > "$plugin/recovery.js"
+  for name in package.json recovery.js; do
+    sum=$(sha256sum < "$plugin/$name")
+    sed -i "s|^[a-f0-9]*  profile/plugins/cozycode/$name$|${sum%% *}  profile/plugins/cozycode/$name|" "$app/SHA256SUMS"
+  done
+fi
+printf 'local' > "$plugin/guard.js"
+reject bash "$setup"
+[[ $(<"$plugin/guard.js") = local ]] || fail "upgrade overwrote a local file"
+rm -- "$plugin/guard.js"
+cp -- "$plugin/recovery.js" "$tmp/prev"
+echo changed >> "$plugin/recovery.js"
+reject bash "$setup"
+cp -- "$tmp/prev" "$plugin/recovery.js"
+cp -- "$app/SHA256SUMS" "$tmp/old"
+mkdir "$tmp/interrupt"
+cat > "$tmp/interrupt/mv" <<'SH'
+#!/bin/bash
+case "${*: -1}" in */SHA256SUMS) exit 37 ;; esac
+exec /usr/bin/mv "$@"
+SH
+chmod +x "$tmp/interrupt/mv"
+if PATH="$tmp/interrupt:$PATH" bash "$setup"; then fail "unexpected success on failed replacement"; fi
+cmp -s "$tmp/old" "$app/SHA256SUMS" || fail "upgrade changed old manifest"
+cmp -s "$tmp/prev" "$plugin/recovery.js" || fail "upgrade failed to roll back"
+[[ ! -e $plugin/guard.js && -z $(find "$HOME" -name '.cozy-*' -print -quit) ]] || fail "upgrade left partial files"
+bash "$setup"
+"$app/install.sh" --verify
+cmp -s "$plugin/guard.js" "$bundle/profile/plugins/cozycode/guard.js" || fail "missing guard"
+cmp -s "$plugin/recovery.js" "$bundle/profile/plugins/cozycode/recovery.js" || fail "incorrect recovery module"
 cp -- "$plugin/index.js" "$tmp/saved"
 echo local >> "$plugin/index.js"
 reject "$app/install.sh" --uninstall
@@ -60,4 +98,4 @@ if ((! $#)); then
   reject bash "$setup"
   [[ ! -e $app ]] || fail "invalid release installed"
 fi
-echo 'OK  Linux install, repeat, verification, conflicts, links, tampering and removal'
+echo 'OK  Linux install, repeat, v0.2.0 upgrade, rollback, verification, conflicts, links, tampering and removal'

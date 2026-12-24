@@ -26,7 +26,7 @@ install -m644 -- "$notices" app/THIRD_PARTY_NOTICES.md
 install -m644 -- "$repo/assets/cozycode.png" app/cozycode.png
 install -m644 -- "$repo/LICENSE" "$repo/linux/Start-here.txt" .
 install -m755 -- "$repo/linux/install.sh" .
-for file in index.js catalog.js progress.js tools.js tui.js commands.js skills.js rewind.js recovery.js verification.js usage.js updates.js package.json gui/init.js gui/plugin.toml; do
+for file in index.js catalog.js progress.js tools.js tui.js commands.js skills.js rewind.js recovery.js guard.js verification.js usage.js updates.js package.json gui/init.js gui/plugin.toml; do
   rel=profile/plugins/cozycode/$file
   install -Dm644 -- "$repo/$rel" "$rel"
 done

@@ -24,7 +24,7 @@ export default {
             ctx.ui.dialog.alert({
               title: "CozyCode",
               message:
-                "Plan changes with /plan followed by your task. Review, edit or decline before switching to Build.\n\nUse /skill-settings to manage skills, /usage to inspect token costs and /rewind to summarize part of a conversation.\n\nUse /verify for configured checks and /updates to check GitHub releases.\n\nAsk for just the answer to skip progress. Name a script explicitly when you want to keep it. Your model, instructions and permissions still apply.",
+                "Plan changes with /plan followed by your task. Review, edit or decline before switching to Build.\n\nUse /skill-settings to manage skills, /usage to inspect token costs and /rewind to summarize part of a conversation.\n\nUse /verify for configured checks and /updates to check GitHub releases.\n\nBuild reports findings and skipped retries. Quote full paths with spaces. Three skipped lookups of the same missing path stop that turn. Ask for just the answer to skip progress. Normal permissions apply.",
             }),
         },
       ],

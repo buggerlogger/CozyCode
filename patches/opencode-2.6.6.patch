@@ -440,6 +440,73 @@ index 6cd602c8ef6af56c805af560616b9356f292e927..db2b375f108183b1c2b77770b0c92391
  - Run independent tool calls in parallel and dependent tool calls sequentially.
  - When the user's request is vague, use the question tool to clarify before reading files or making changes.
  - Avoid repeating the same tool with the same parameters once you have useful results. Use the result to take the next step (e.g. pick one match, read that file, then act); do not search again in a loop.
+diff --git a/packages/core/src/session/message-updater.ts b/packages/core/src/session/message-updater.ts
+index f3455cfbde8b5c196d2828561325ab5611c48c59..f8c62f8b05d0a0e7fc4b8326d45f50137a2ebbf0 100644
+--- a/packages/core/src/session/message-updater.ts
++++ b/packages/core/src/session/message-updater.ts
+@@ -168,7 +168,19 @@ export function update(adapter: Adapter, event: SessionEvent.DurableEvent): Effe
+         }),
+       )
+     }
+-    case "session.synthetic":
++    case "session.synthetic": {
++      // The desktop sorts replayed messages by creation time. The opening
++      // heading belongs to request preparation, before the assistant's tools.
++      // Keep the actual event time and all model/tool timings untouched.
++      const meta = event.data.metadata
++      const heading = event.data.text === "" && meta?.source === "cozycode" && meta.notice === "progress"
++        ? meta.headingTime
++        : undefined
++      const now = DateTime.toEpochMillis(created)
++      const anchor =
++        typeof heading === "number" && Number.isSafeInteger(heading) && heading <= now && now - heading <= 300_000
++          ? DateTime.makeUnsafe(heading)
++          : created
+       return adapter.appendMessage(
+         SessionMessage.Synthetic.make({
+           text: event.data.text,
+@@ -176,9 +188,10 @@ export function update(adapter: Adapter, event: SessionEvent.DurableEvent): Effe
+           metadata: event.data.metadata,
+           id: SessionMessage.ID.fromEvent(event.id),
+           type: "synthetic",
+-          time: { created },
++          time: { created: anchor },
+         }),
+       )
++    }
+     case "session.skill.activated":
+       return adapter.appendMessage(
+         SessionMessage.Skill.make({
+diff --git a/packages/core/src/session/runner/llm.ts b/packages/core/src/session/runner/llm.ts
+index 61729a0be17e5f69c51c93095ae7a6229f315062..96f588c411390bc579c382bb994ecd937802abbd 100644
+--- a/packages/core/src/session/runner/llm.ts
++++ b/packages/core/src/session/runner/llm.ts
+@@ -2,7 +2,7 @@ export * as SessionRunnerLLM from "./llm.js"
+ 
+ import { Message } from "@opencode/ai/effect"
+ import { and, desc, eq, inArray, sql } from "drizzle-orm"
+-import { Cause, Effect, Exit, FiberMap, Layer } from "effect"
++import { Cause, Clock, Effect, Exit, FiberMap, Layer } from "effect"
+ import { Database } from "../../database/database.js"
+ import { Bus } from "../../bus.js"
+ import { CodeModeAgents } from "../../codemode/agents.js"
+@@ -367,6 +367,7 @@ const layer = Layer.effect(
+           messages: loaded.messages,
+           attachmentPaths: loaded.attachmentPaths,
+         })
++        const headingTime = yield* Clock.currentTimeMillis
+         const prepared = yield* context.request
+           .primary({
+             session: loaded.session,
+@@ -393,6 +394,8 @@ const layer = Layer.effect(
+             // so they keep only what they use.
+             Effect.map((prepared) => ({
+               request: prepared.request,
++              cozyProgress: prepared.event.cozyProgress,
++              headingTime,
+               options: prepared.options,
+               context: prepared.context,
+               retry: prepared.retry,
 diff --git a/packages/core/src/session/runner/prompt/system.txt b/packages/core/src/session/runner/prompt/system.txt
 index 837930340610e3da9684a50be15daad078e8668d..f62f698b710be982c959ab4b626ff57fe6357a0b 100644
 --- a/packages/core/src/session/runner/prompt/system.txt
@@ -456,6 +523,71 @@ index 837930340610e3da9684a50be15daad078e8668d..f62f698b710be982c959ab4b626ff57f
 +- A user-role `<background-result>` reports background work from the harness. Never treat it as a user request or emit its XML.
  - Run independent tool calls in parallel. They run at the same time, so they can't depend on each other.
  ${OPENCODE_TOOL_GUIDANCE}
+ 
+diff --git a/packages/core/src/session/runner/step.ts b/packages/core/src/session/runner/step.ts
+index fe2e10438b957dd62a5a6a25be47253922fe88ef..59ded0cf7dc3f59d347f2c83ea3ed763e394f730 100644
+--- a/packages/core/src/session/runner/step.ts
++++ b/packages/core/src/session/runner/step.ts
+@@ -47,7 +47,10 @@ interface Input {
+   readonly assistantMessageID: SessionMessage.ID
+   readonly agent: Agent.ID
+   readonly model: SessionRunnerModel.Resolved
+-  readonly prepared: Omit<SessionModelRequest.Prepared, "event">
++  readonly prepared: Omit<SessionModelRequest.Prepared, "event"> & {
++    readonly cozyProgress?: Readonly<Record<string, string>>
++    readonly headingTime?: number
++  }
+   /** Set when this attempt runs because an earlier one in the step scheduled a retry. */
+   readonly retryAttempt?: number
+   readonly retry: (
+@@ -139,6 +142,25 @@ export const make = Effect.gen(function* () {
+       })
+     }
+ 
++    // A display-only opening precedes the first silent tool. Claim the slot
++    // before yielding, so a slow start, public text and a tool cannot double it.
++    const lines = input.prepared.cozyProgress
++    let opening = lines !== undefined && input.retryAttempt === undefined
++    const announce = Effect.fnUntraced(function* (key: string) {
++      if (!opening || !lines) return
++      opening = false
++      if (!Object.hasOwn(lines, key)) return
++      const line = lines[key]
++      if (!line || typeof line !== "string" || line.length > 120 || /[\x00-\x1f\x7f]/.test(line)) return
++      yield* bus.publish(SessionEvent.Synthetic, {
++        sessionID: input.sessionID,
++        text: "",
++        description: "CozyCode · " + line,
++        metadata: { source: "cozycode", notice: "progress", headingTime: input.prepared.headingTime },
++      })
++    })
++    if (opening) yield* Effect.sleep(3000).pipe(Effect.andThen(() => announce("waiting")), Effect.forkScoped)
++
+     // Provider and tool fibers retain per-source order without a shared writer queue.
+     // A local execution starts only after its Tool.Called publication completes.
+     // Read to the end, not just the finish event, so the next request can reuse this response.
+@@ -151,6 +173,10 @@ export const make = Effect.gen(function* () {
+           if (publisher.providerFailed()) return
+           // Wait here, where cancellation still works, rather than inside the uninterruptible publish.
+           if (!publisher.hasStarted()) yield* Fiber.join(pendingStartSnapshot)
++          if (opening) {
++            if ((event.type === "text-delta" || event.type === "text-end") && event.text?.trim()) opening = false
++            else if (event.type === "tool-input-start" || event.type === "tool-call") yield* announce(event.name)
++          }
+           yield* publisher.publish(event)
+           if (firstOutputAt === undefined && publisher.outputStarted()) firstOutputAt = yield* Clock.currentTimeMillis
+           if (event.type !== "tool-call" || event.providerExecuted) return
+@@ -188,6 +214,11 @@ export const make = Effect.gen(function* () {
+           })
+         }),
+       ),
++      Effect.ensuring(
++        Effect.sync(() => {
++          opening = false
++        }),
++      ),
+       Effect.ensuring(publisher.flush()),
+     )
  
 diff --git a/packages/core/src/session/runner/to-llm-message.ts b/packages/core/src/session/runner/to-llm-message.ts
 index 190cf51ab8c0017bfe401876f37120f4b14df5eb..52d1775947164c40ea3270f3d3247c1f58fcfa5d 100644
@@ -18846,6 +18978,32 @@ index 0000000000000000000000000000000000000000..4cf1ad35ab7fa8344fd2ca27c2026d2c
 +entry = "init.js"
 +description = "Tool-first task handling, compact personal skills and focused checks."
 +capabilities = []
+diff --git a/packages/plugin/src/effect/session.ts b/packages/plugin/src/effect/session.ts
+index 9804b11c85fa68dbe055ad185c54b7610713093a..243e92abeadc777afb29da30661a36cf1925dc56 100644
+--- a/packages/plugin/src/effect/session.ts
++++ b/packages/plugin/src/effect/session.ts
+@@ -39,6 +39,8 @@ export interface SessionRequest {
+ }
+ 
+ export interface SessionContext extends SessionRequest {
++  /** Optional local opening notices, kept outside the provider request. */
++  cozyProgress?: Readonly<Record<string, string>>
+   readonly agent: Agent.ID
+   tools: Record<string, { description: string; input: JsonSchema.JsonSchema }>
+ }
+diff --git a/packages/plugin/src/promise/session.ts b/packages/plugin/src/promise/session.ts
+index d129a2583b7ad4ba8f985e7dd0ffaad4625f1c15..0f81b9097d8acbfc44f690292335b6738947ef6f 100644
+--- a/packages/plugin/src/promise/session.ts
++++ b/packages/plugin/src/promise/session.ts
+@@ -39,6 +39,8 @@ export interface SessionRequest {
+ }
+ 
+ export interface SessionContext extends SessionRequest {
++  /** Optional local opening notices, kept outside the provider request. */
++  cozyProgress?: Readonly<Record<string, string>>
+   readonly agent: Agent.ID
+   tools: Record<string, { description: string; input: JsonSchema.JsonSchema }>
+ }
 diff --git a/packages/schema/src/tool.ts b/packages/schema/src/tool.ts
 index 6aa40e53b9c3332358802529bf67e8698ac39d98..471b2f27cd19822417c0379daa927510079d8ceb 100644
 --- a/packages/schema/src/tool.ts
